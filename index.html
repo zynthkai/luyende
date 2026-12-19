@@ -249,7 +249,7 @@ const shellH=()=>`<div id="shell" class="flex min-h-screen ${localStorage.getIte
 <div class="flex-1 min-w-0"><header class="top"><button class="ib" onclick="sbToggle()" title="Thu gọn menu"><i class="fa fa-bars"></i></button><span id="pt" class="text-sm font-medium mr-auto"></span>${tbtn()}<button class="flex items-center gap-2 ml-1" onclick="profile()"><img src="${av(me)}" class="w-8 h-8 rounded-full object-cover"><span class="hidden sm:block text-[13px] font-medium text-left leading-tight">${esc(me.name)}<small class="block font-normal text-slate-500">${({admin:'Quản trị viên',teacher:'Giáo viên'})[me.role]||'Học sinh'}</small></span></button></header><main id="main" class="p-4 md:p-6 max-w-6xl mx-auto"></main><nav class="bnav md:hidden">${NAV.map(([v,i,l])=>`<button class="bn" data-v="${v}" onclick="go('${v}')"><i class="fa ${i}"></i><span>${l}</span></button>`).join('')}<button class="bn" onclick="sbToggle()"><i class="fa fa-bars"></i><span>Menu</span></button></nav></div></div>`;
 let shellKey='',ch=[];
 function render(){const app=$('#app'),y=window.scrollY;
- if(!me||view=='exam'){shellKey='';app.innerHTML=!me?authH():examH()}
+ if(!me||view=='exam'){shellKey='';app.innerHTML=!me?authH():examH();if(view=='exam'&&ex)saveEx()}
  else{const k=me.id+me.name+me.avatar+me.role;if(k!=shellKey){app.innerHTML=shellH();shellKey=k}
   $('#main').innerHTML=({dash:dashH,home:homeH,lb:lbH,history:histH,res:resH,rev:revH,rooms:roomsH,room:roomH}[view])();navState()}
  math();charts();if(view=='room')roomMount();else if(RM)roomLeave();if(view=='exam'){const pl=$('#pal'),c=$('#pal .cur');if(pl&&c)pl.scrollLeft=c.offsetLeft-pl.clientWidth/2+c.clientWidth/2}tIcon();requestAnimationFrame(()=>window.scrollTo({top:y,behavior:'instant'}))}
@@ -290,7 +290,7 @@ function hlBar(){const b=$('#hlbar'),x=hlSel();if(!x){b.style.display='none';ret
 function hlDo(c){const x=hlSel();if(!x)return;const{r,c:ct}=x,kx=n=>(n.nodeType==1?n:n.parentElement)?.closest('.katex');
  if(c=='x')ct.querySelectorAll('span.hl').forEach(e=>{if(r.intersectsNode(e))e.replaceWith(...e.childNodes)});
  else{const a=kx(r.startContainer),z=kx(r.endContainer);if(a)r.setStartBefore(a);if(z)r.setEndAfter(z);try{const sp=document.createElement('span');sp.className='hl';sp.dataset.c=c;sp.append(r.extractContents());r.insertNode(sp)}catch(e){return}}
- ct.normalize();HL[ct.dataset.hl]=ct.innerHTML;getSelection().removeAllRanges();$('#hlbar').style.display='none'}
+ ct.normalize();HL[ct.dataset.hl]=ct.innerHTML;if(view=='exam')saveEx();getSelection().removeAllRanges();$('#hlbar').style.display='none'}
 document.addEventListener('selectionchange',()=>{clearTimeout(hlT);hlT=setTimeout(hlBar,120)});
 
 // =========================================================================
@@ -793,6 +793,12 @@ function roomLeave(){
 }
 
 // ===== Phần thi (CẬP NHẬT GIAO DIỆN MOBILE) =====
+const exKey=()=>me?'qz_ex_'+me.id:'';
+function saveEx(){if(!ex||!me)return;try{localStorage.setItem(exKey(),JSON.stringify({qid:ex.q.id,qs:ex.qs.map(x=>({i:x.i,ord:x.ord})),pm:ex.pm,rv:ex.rv,cur:ex.cur,ans:ex.ans,flag:ex.flag,tabs:ex.tabs,t0:ex.t0,HL}))}catch(e){}}
+const clearEx=()=>me&&localStorage.removeItem(exKey());
+async function loadEx(){if(!me)return;try{const d=JSON.parse(localStorage.getItem(exKey())||'null');if(!d)return;const q=S.quizzes.find(x=>x.id==d.qid);if(!q||!Array.isArray(d.qs)||d.qs.length!=q.qs.length||d.qs.some(s=>!q.qs[s.i]))return clearEx();if(q.mode=='once'&&S.results.some(r=>r.quizId==q.id&&r.userId==me.id))return clearEx();const qs=d.qs.map(s=>({...q.qs[s.i],i:s.i,num:q.qs[s.i].num||(s.i+1),ord:s.ord}));HL=d.HL||{};ex={q,qs,pm:!!d.pm,rv:d.rv||{},cur:Math.min(d.cur||0,qs.length-1),ans:d.ans||{},flag:d.flag||{},tabs:d.tabs||0,t0:d.t0||Date.now(),last:0};clearInterval(tm);if(!ex.pm&&!left()){toast('Hết giờ, tự nộp bài','err');await submit();return 1}view='exam';tm=setInterval(tick,1000)}catch(e){clearEx()}}
+addEventListener('beforeunload',e=>{if(ex){saveEx();e.preventDefault();e.returnValue=''}});
+addEventListener('pagehide',()=>{if(ex)saveEx()});
 async function start(id,opt){if(useFB){try{const d=await fdb.collection('users').doc(me.id).get();if(d.exists)me.role=d.data().role}catch(e){}}if(me.role=='banned'){toast('Tài khoản đã bị khóa','err');return logout()}const q=S.quizzes.find(x=>x.id==id);if(!opt&&q.mode=='multi')return modeSel(id);const o=opt||{pm:0,sq:!!q.shuffle,so:!!q.shuffle};let qs=q.qs.map((x,i)=>({...x,i,num:x.num||(i+1),ord:[0,1,2,3]}));
  if(o.so)qs.forEach(x=>x.ord=sh(x.ord));if(o.sq)qs=sh(qs);
  HL={};ex={q,qs,pm:!!o.pm,rv:{},cur:0,ans:{},flag:{},tabs:0,t0:Date.now(),last:0};view='exam';render();clearInterval(tm);tm=setInterval(tick,1000)}
@@ -820,7 +826,7 @@ function examH(){
   
   if(x.type=='mc')body=x.ord.filter(o=>o<x.opts.length).map((o,p)=>`<button class="opt ${rv?('ABCD'[o]==x.ans?'ok':a===o?'no':''):(a===o?'sel':'')}" onclick="ex.ans[${x.i}]=${o};if(ex.pm)ex.rv[${x.i}]=1;render()"><b class="text-[color:var(--ac-t)]">${'ABCD'[p]}.</b> ${rtf(x.opts[o])}</button>`).join('');
   else if(x.type=='tf')body=`<div class="mt-3 rounded-xl border border-[color:var(--bd)] overflow-hidden"><div class="hidden sm:grid grid-cols-[1fr_auto] gap-4 px-4 py-2 bg-[color:var(--mu)] border-b border-[color:var(--bd)] text-xs font-semibold uppercase tracking-wider text-slate-500"><span>Nhận định</span><span class="w-[9.5rem] text-center">Chọn đáp án</span></div><div class="divide-y divide-[color:var(--bd)]">`+x.ord.filter(o=>o<x.opts.length).map((o,p)=>`<div class="grid sm:grid-cols-[1fr_auto] gap-x-4 gap-y-3 items-center px-4 py-3.5"><div><b class="text-[color:var(--ac-t)]">${'abcd'[p]})</b> ${rtf(x.opts[o])}</div><div class="flex gap-2 sm:w-[9.5rem]">${[true,false].map(v=>`<button class="flex-1 py-1.5 rounded-lg border font-medium ${rv?(x.ans[o]===v?'ok':a?.[o]===v?'no':'border-slate-300'):(a?.[o]===v?'sel':'border-slate-300')}" onclick="(ex.ans[${x.i}]=ex.ans[${x.i}]||[null,null,null,null])[${o}]=${v};render()">${v?'Đúng':'Sai'}</button>`).join('')}</div></div>`).join('')+`</div></div>`;
-  else body=`<input class="inp mt-3" placeholder="Nhập đáp án..." value="${esc(a||'')}" oninput="ex.ans[${x.i}]=this.value;$('#pal').innerHTML=palH()">${rv?`<div class="opt ok mt-2">Đáp án: ${esc(x.ans.join(' | '))}</div>`:''}`;
+  else body=`<input class="inp mt-3" placeholder="Nhập đáp án..." value="${esc(a||'')}" oninput="ex.ans[${x.i}]=this.value;saveEx();$('#pal').innerHTML=palH()">${rv?`<div class="opt ok mt-2">Đáp án: ${esc(x.ans.join(' | '))}</div>`:''}`;
 
   return `<div class="exam-layout">
     <div class="exam-header">
@@ -869,7 +875,7 @@ function examH(){
     </div>
   </div>`;
 }
-const cheat=()=>{if(!ex||ex.pm||!ex.q.anti||Date.now()-ex.last<1500)return;ex.last=Date.now();ex.tabs++;toast(`Cảnh báo: bạn rời màn hình (lần ${ex.tabs})`,'err');const e=$('#tb');if(e)e.textContent=ex.tabs};
+const cheat=()=>{if(!ex||ex.pm||!ex.q.anti||Date.now()-ex.last<1500)return;ex.last=Date.now();ex.tabs++;saveEx();toast(`Cảnh báo: bạn rời màn hình (lần ${ex.tabs})`,'err');const e=$('#tb');if(e)e.textContent=ex.tabs};
 document.addEventListener('visibilitychange',()=>document.hidden&&cheat());addEventListener('blur',cheat);
 function grade(q,ans){let pts=0,ok=0;const per=10/q.qs.length;
  q.qs.forEach((x,i)=>{const a=ans[i];let f=0,full=0;
@@ -879,7 +885,7 @@ function grade(q,ans){let pts=0,ok=0;const per=10/q.qs.length;
   pts+=f*per;ok+=full});return{base:+pts.toFixed(2),ok}}
 async function submit(){if(!ex)return;clearInterval(tm);const{q}=ex,t=ex.pm?Math.round((Date.now()-ex.t0)/1000):Math.min(q.dur*60,Math.round((Date.now()-ex.t0)/1000)),g=grade(q,ex.ans),sp=+((g.base/10)*Math.max(0,1-t/(q.dur*60))*2).toFixed(2);
  const r={id:uid(),quizId:q.id,userId:me.id,name:me.name,classId:me.classId,answers:ex.ans,base:g.base,speed:sp,rank:+(g.base+sp).toFixed(2),ok:g.ok,total:q.qs.length,time:t,tabs:ex.tabs,pm:!!ex.pm,ts:Date.now()};
- ex=null;await save('results',r);curR=r;view='res';render()}
+ ex=null;clearEx();await save('results',r);curR=r;view='res';render()}
 const canRev=r=>quizOf(r)?.show||me.role=='admin'||canEdit(quizOf(r));
 const resH=()=>{const r=curR,rows=lbRows(r.quizId,''),k=rows.findIndex(x=>x.userId==me.id),top=rows.slice(0,10).map((x,i)=>({...lbItem(x),pos:i+1}));if(k>=10)top.push({...lbItem(rows[k]),pos:k+1});
  return `<div class="max-w-xl mx-auto space-y-4"><div class="card text-center space-y-2"><h2 class="text-xl font-bold">${r.pm?'Hoàn thành luyện tập':'Đã nộp bài'}</h2>${r.pm?`<div class="text-5xl font-extrabold text-[color:var(--ac-t)]">${r.base}</div><p class="text-slate-500">Điểm trên thang 10 · lượt luyện tập không tính vào xếp hạng</p>`:`<div class="text-5xl font-extrabold text-[color:var(--ac-t)]">${r.rank}</div><p class="text-slate-500">Tổng điểm xếp hạng</p><p>Điểm gốc: <b>${r.base}</b>/10, thưởng tốc độ: <b class="text-[color:var(--ac-t)]">+${r.speed}</b></p>`}<p>Đúng ${r.ok}/${r.total} câu, thời gian ${fmt(r.time)}, chuyển tab ${r.tabs} lần</p>${k>=0?`<p class="font-medium">Hạng của bạn: <b class="text-[color:var(--ac-t)]">#${k+1}</b> / ${rows.length}</p>`:''}<div class="flex gap-2 justify-center pt-2 flex-wrap">${canRev(r)?`<button class="btn" onclick="review('${r.id}')">Xem lại bài</button>${r.total>r.ok?`<button class="btn b2" onclick="review('${r.id}','bad')">Xem câu sai (${r.total-r.ok})</button>`:''}`:''}<button class="btn b2" onclick="hist('${r.quizId}')">Lịch sử</button><button class="btn b2" onclick="go('home')">Trang chủ</button></div></div>
@@ -1055,5 +1061,5 @@ function upAv(el){const f=el.files[0];if(!f)return;const r=new FileReader();r.on
 async function saveP(){const n=$('#pn').value.trim();if(!n)return toast('Họ tên không trống','err');Object.assign(me,{name:n,bio:$('#pb').value.trim(),classId:$('#pc').value});
  if(newAv)me.avatar=newAv;if($('#pp').value)me.pass=$('#pp').value;await save('users',me);modal('');toast('Đã cập nhật');render()}
 (async()=>{try{await load()}catch(e){useFB=false;toast('Không kết nối Firebase, dùng localStorage','err');await load()}
- await seed();me=S.users.find(u=>u.id==localStorage.getItem('qz_me'))||null;if(me?.role=='banned')me=null;render()})();
+ await seed();me=S.users.find(u=>u.id==localStorage.getItem('qz_me'))||null;if(me?.role=='banned')me=null;if(await loadEx()!==1)render()})();
 </script></body></html>
