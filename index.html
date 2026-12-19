@@ -1,10 +1,15 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>dz1stVN</title>
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js" onload="window.mathView&&mathView()"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -113,7 +118,7 @@ span.hl{border-radius:3px;color:#0f172a;padding:0 1px}span.hl[data-c=y]{backgrou
 .exam-q-body{padding:1rem .75rem}
 .q-group-box{background:var(--mu);border:1px solid var(--bd);border-radius:.85rem;padding:1rem;max-height:30vh;overflow-y:auto;margin-bottom:1rem;font-size:.9rem;white-space:pre-line}
 </style><script>document.documentElement.classList.toggle('dark',(localStorage.getItem('qz_theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'))=='dark')</script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" onload="window.charts&&charts()"></script>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231f66ff'/%3E%3Cpath fill='%23fff' d='M32 13 5 26l27 13 27-13z'/%3E%3Cpath fill='%23fff' fill-opacity='.85' d='M16 35v10c0 5 7 9 16 9s16-4 16-9V35L32 43z'/%3E%3Cpath stroke='%23fff' stroke-width='3' stroke-linecap='round' d='M56 27v14'/%3E%3C/svg%3E">
 </head>
 <body><div id="app"><div class="flex items-center justify-center min-h-screen text-slate-500"><i class="fa fa-circle-notch fa-spin mr-2"></i> Đang tải dữ liệu...</div></div><div id="modal"></div><div id="toast" class="fixed top-3 right-3 z-50 space-y-2"></div>
@@ -130,13 +135,14 @@ const firebaseConfig = {
 };
 const ADMIN_EMAILS=["dominhkhaik9@gmail.com"];
 let useFB=!!firebaseConfig.apiKey&&typeof firebase!='undefined',fdb,fauth;
-if(useFB){try{firebase.initializeApp(firebaseConfig);fdb=firebase.firestore()}catch(e){useFB=false}}
+if(useFB){try{firebase.initializeApp(firebaseConfig);fdb=firebase.firestore();fdb.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){useFB=false}}
 if(useFB)try{fauth=firebase.auth()}catch(e){}
 const COLS=['users','classes','quizzes','results'];let S={users:[],classes:[],quizzes:[],results:[]};
-const ls=c=>localStorage.setItem('qz_'+c,JSON.stringify(S[c]));
-async function load(){for(const c of COLS)S[c]=useFB?(await fdb.collection(c).get()).docs.map(d=>d.data()):JSON.parse(localStorage.getItem('qz_'+c)||'[]')}
-async function save(c,o){const i=S[c].findIndex(x=>x.id==o.id);i<0?S[c].push(o):S[c][i]=o;useFB?await fdb.collection(c).doc(o.id).set(o):ls(c)}
-async function del(c,id){S[c]=S[c].filter(x=>x.id!=id);useFB?await fdb.collection(c).doc(id).delete():ls(c)}
+const ls=c=>{try{localStorage.setItem('qz_'+c,JSON.stringify(S[c]))}catch(e){}};
+const loadCache=()=>{let ok=false;for(const c of COLS){try{const v=JSON.parse(localStorage.getItem('qz_'+c)||'[]');if(Array.isArray(v)){S[c]=v;if(v.length)ok=true}}catch(e){S[c]=[]}}return ok};
+async function load(){if(!useFB)return loadCache();const snaps=await Promise.all(COLS.map(c=>fdb.collection(c).get()));COLS.forEach((c,i)=>{S[c]=snaps[i].docs.map(d=>d.data());ls(c)})}
+async function save(c,o){const i=S[c].findIndex(x=>x.id==o.id);i<0?S[c].push(o):S[c][i]=o;ls(c);if(useFB)await fdb.collection(c).doc(o.id).set(o)}
+async function del(c,id){S[c]=S[c].filter(x=>x.id!=id);ls(c);if(useFB)await fdb.collection(c).doc(id).delete()}
 // ===== Helpers =====
 const $=s=>document.querySelector(s),uid=()=>Math.random().toString(36).slice(2,10);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -152,9 +158,10 @@ const clsOpts=s=>S.classes.map(c=>`<option value="${c.id}" ${c.id==s?'selected':
 const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
 const sh=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const nz=s=>String(s).trim().toLowerCase().replace(/\s/g,'').replace(/,/g,'.');
-const math=()=>window.renderMathInElement&&renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});
+const math=(el=document.body)=>el&&window.renderMathInElement&&renderMathInElement(el,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});
+function mathView(){if(view=='exam'||view=='rev')math($('#app'));if($('#pv'))math($('#pv'))}
 function toast(m,t='ok'){const d=document.createElement('div');d.className='fade px-4 py-3 rounded-xl shadow-lg text-sm font-medium '+(t=='ok'?'bg-emerald-500 text-[color:var(--tx)]':'bg-red-500 text-white');d.textContent=m;$('#toast').append(d);setTimeout(()=>d.remove(),3500)}
-const modal=(h,k)=>{$('#modal').innerHTML=h?`<div class="fixed inset-0 bg-slate-900/40 z-40 overflow-auto p-3 flex items-start justify-center"><div class="card w-full max-w-2xl my-6 relative">${k?'':`<button class="absolute right-4 top-2 text-2xl" onclick="modal('')">×</button>`}${h}</div></div>`:'';math()};
+const modal=(h,k)=>{$('#modal').innerHTML=h?`<div class="fixed inset-0 bg-slate-900/40 z-40 overflow-auto p-3 flex items-start justify-center"><div class="card w-full max-w-2xl my-6 relative">${k?'':`<button class="absolute right-4 top-2 text-2xl" onclick="modal('')">×</button>`}${h}</div></div>`:'';if(h)math($('#modal'))};
 let me=null,view='dash',ex=null,tm,curR,newAv,authMode='login',lb={q:'all',c:''},editId=null;
 
 // ===== Parser đề thi =====
@@ -252,7 +259,7 @@ function render(){const app=$('#app'),y=window.scrollY;
  if(!me||view=='exam'){shellKey='';app.innerHTML=!me?authH():examH();if(view=='exam'&&ex)saveEx()}
  else{const k=me.id+me.name+me.avatar+me.role;if(k!=shellKey){app.innerHTML=shellH();shellKey=k}
   $('#main').innerHTML=({dash:dashH,home:homeH,lb:lbH,history:histH,res:resH,rev:revH,rooms:roomsH,room:roomH}[view])();navState()}
- math();charts();if(view=='room')roomMount();else if(RM)roomLeave();if(view=='exam'){const pl=$('#pal'),c=$('#pal .cur');if(pl&&c)pl.scrollLeft=c.offsetLeft-pl.clientWidth/2+c.clientWidth/2}tIcon();requestAnimationFrame(()=>window.scrollTo({top:y,behavior:'instant'}))}
+ mathView();charts();if(view=='room')roomMount();else if(RM)roomLeave();if(view=='exam'){const pl=$('#pal'),c=$('#pal .cur');if(pl&&c)pl.scrollLeft=c.offsetLeft-pl.clientWidth/2+c.clientWidth/2}tIcon();requestAnimationFrame(()=>window.scrollTo({top:y,behavior:'instant'}))}
 function navState(){const[n,t]=VT[view];document.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v==n));$('#pt').textContent=t;$('#shell').classList.remove('opn')}
 function sbToggle(){const e=$('#shell');if(matchMedia('(max-width:767px)').matches)e.classList.toggle('opn');else localStorage.setItem('qz_sb',e.classList.toggle('col')?'1':'0')}
 function theme(){const d=document.documentElement.classList.toggle('dark');localStorage.setItem('qz_theme',d?'dark':'light');render()}
@@ -1026,7 +1033,7 @@ function closeEd(){if($('#qx').value!==edInit&&!confirm('Bỏ thay đổi chưa 
 const skel=()=>{if($('#qx').value.trim()&&!confirm('Thay bằng khung mẫu?'))return;$('#qx').value=ED_SKEL;edPrev(1)};
 function readTxt(el){const f=el.files[0];if(f){const r=new FileReader();r.onload=()=>{$('#qx').value=r.result;edPrev(1)};r.readAsText(f)}}
 function edPrev(now){clearTimeout(edT);const run=()=>{const v=$('#qx').value;EP=parse(v,1);const h=(v.match(/^\s*Câu\s*\d+\s*[:.]/gim)||[]).length,r=$('#edR'),y=r.scrollTop;
-  $('#pv').innerHTML=edH();r.scrollTop=y;math();$('#edinfo').innerHTML=`${EP.length} câu`+(h>EP.length?` <span style="color:var(--wa-t)">· ${h-EP.length} chưa nhận diện</span>`:'')};now?run():edT=setTimeout(run,180)}
+  $('#pv').innerHTML=edH();r.scrollTop=y;math($('#pv'));$('#edinfo').innerHTML=`${EP.length} câu`+(h>EP.length?` <span style="color:var(--wa-t)">· ${h-EP.length} chưa nhận diện</span>`:'')};now?run():edT=setTimeout(run,180)}
 function edH(){if(!EP.length)return `<div class="text-center py-16 text-slate-500"><i class="fa fa-wand-magic-sparkles text-2xl mb-3"></i><p>Bản xem trước khi soạn đề.</p><button class="btn b2 mt-3" onclick="skel()">Chèn khung mẫu</button></div>`;
  return `<p class="text-xs text-slate-500 mb-3"><i class="fa fa-hand-pointer mr-1"></i>Bấm vào đáp án để đặt đáp án đúng.</p>`+EP.map((x,i)=>{let b='';
   if(x.type=='mc')b=(x.ans?'':`<p class="text-xs mb-1" style="color:var(--wa-t)">Chưa chọn đáp án đúng.</p>`)+x.opts.map((o,k)=>`<button class="opt ${'ABCD'[k]==x.ans?'ok':''}" onclick="edMC(${i},${k})"><b>${'ABCD'[k]}.</b> ${rtf(o)}${'ABCD'[k]==x.ans?'<i class="fa fa-circle-check float-right mt-1"></i>':''}</button>`).join('');
@@ -1057,9 +1064,28 @@ async function delC(id){if(!confirm('Xóa lớp?'))return;for(const u of S.users
 const AVS=['Felix','Aneka','Luna','Milo','Zoe','Leo','Mia','Max'];
 function profile(){newAv=null;modal(`<h3 class="text-xl font-bold mb-3">Hồ sơ</h3><div class="flex items-center gap-3 mb-3 flex-wrap"><img id="pa" src="${av(me)}" class="w-20 h-20 rounded-full border-2 border-[color:var(--ac)] object-cover"><div><div class="flex flex-wrap gap-1">${AVS.map(s=>{const u=`https://api.dicebear.com/7.x/adventurer/svg?seed=${s}`;return `<img src="${u}" class="w-10 h-10 rounded-full cursor-pointer hover:ring-2 ring-[color:var(--ok)]" onclick="setAv('${u}')">`}).join('')}</div><label class="btn b2 inline-block mt-2 cursor-pointer text-sm"><i class="fa fa-upload"></i> Tải ảnh<input type="file" accept="image/*" hidden onchange="upAv(this)"></label></div></div><div class="grid gap-2"><input id="pn" class="inp" value="${esc(me.name)}" placeholder="Họ và tên"><input id="pb" class="inp" value="${esc(me.bio)}" placeholder="Châm ngôn"><select id="pc" class="inp">${clsOpts(me.classId)}</select><input id="pp" type="password" class="inp" placeholder="Mật khẩu mới"></div><button class="btn bg mt-3" onclick="saveP()">Lưu</button>`)}
 const setAv=u=>{newAv=u;$('#pa').src=u};
-function upAv(el){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=c.height=150;const s=Math.min(i.width,i.height);c.getContext('2d').drawImage(i,(i.width-s)/2,(i.height-s)/2,s,s,0,0,150,150);setAv(c.toDataURL('image/jpeg',.8))};i.src=r.result};r.readAsDataURL(f)}
+function upAv(el){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=c.height=120;const s=Math.min(i.width,i.height);c.getContext('2d').drawImage(i,(i.width-s)/2,(i.height-s)/2,s,s,0,0,120,120);setAv(c.toDataURL('image/jpeg',.7))};i.src=r.result};r.readAsDataURL(f)}
 async function saveP(){const n=$('#pn').value.trim();if(!n)return toast('Họ tên không trống','err');Object.assign(me,{name:n,bio:$('#pb').value.trim(),classId:$('#pc').value});
  if(newAv)me.avatar=newAv;if($('#pp').value)me.pass=$('#pp').value;await save('users',me);modal('');toast('Đã cập nhật');render()}
-(async()=>{try{await load()}catch(e){useFB=false;toast('Không kết nối Firebase, dùng localStorage','err');await load()}
- await seed();me=S.users.find(u=>u.id==localStorage.getItem('qz_me'))||null;if(me?.role=='banned')me=null;if(await loadEx()!==1)render()})();
+(async()=>{
+ const boot=async()=>{me=S.users.find(u=>u.id==localStorage.getItem('qz_me'))||null;if(me?.role=='banned')me=null;if(await loadEx()!==1)render()};
+ const hasCache=loadCache();
+ if(hasCache){
+  await boot();
+  if(useFB){
+   load().then(async()=>{
+    await seed();
+    const savedId=localStorage.getItem('qz_me'),fresh=savedId?S.users.find(u=>u.id==savedId)||null:null;
+    if(fresh?.role=='banned'){me=null;localStorage.removeItem('qz_me');clearEx();ex=null;clearInterval(tm);view='dash';toast('Tài khoản đã bị khóa. Liên hệ quản trị viên.','err');return render()}
+    if(!me&&fresh){me=fresh;if(await loadEx()!==1)render();return}
+    if(me&&fresh)me=fresh;
+    const busy=view=='exam'||view=='room'||!!$('#modal')?.innerHTML||(!me&&($('#au')?.value||$('#ap')?.value));
+    if(!busy)render();
+   }).catch(()=>{});
+  }
+ }else{
+  try{await load()}catch(e){useFB=false;toast('Không kết nối Firebase, dùng localStorage','err');loadCache()}
+  await seed();await boot();
+ }
+})();
 </script></body></html>
