@@ -55,9 +55,27 @@ button,input,select,textarea{font:inherit}
 .tgl{display:inline-flex;align-items:center;padding:3px;border-radius:999px;background:var(--mu);border:1px solid var(--bd);flex-shrink:0}
 .tgl span{width:1.9rem;height:1.9rem;border-radius:999px;display:flex;align-items:center;justify-content:center;color:var(--tx2);font-size:.8rem;transition:background-color .15s,color .15s}
 html:not(.dark) .tgl span:first-child,html.dark .tgl span:last-child{background:var(--sf);color:var(--ac-t);box-shadow:0 1px 3px rgb(16 28 59/.2)}
-.ed[data-t=code] #edR{display:none}.ed[data-t=pv] #edL{display:none}
+.ed{height:100vh;height:100dvh}
+.ed[data-t=code] #edR{display:none}.ed[data-t=code] #edL{display:flex}
+.ed[data-t=pv] #edL{display:none}.ed[data-t=pv] #edR{display:block}
 @media(min-width:1024px){.ed #edL{display:flex!important}.ed #edR{display:block!important}}
-.ed textarea{background:var(--sf);color:var(--tx);tab-size:2;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto}
+.ed-code{position:relative;flex:1;min-height:0;background:var(--sf);overflow:hidden}
+.ed-code pre,.ed-code textarea{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:1rem 1rem calc(4.5rem + env(safe-area-inset-bottom));border:0;box-sizing:border-box;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace;font-size:13.5px;line-height:1.65;letter-spacing:0;font-weight:400;font-variant-ligatures:none;tab-size:2;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere;overflow-y:scroll;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+.ed-code pre{pointer-events:none;color:var(--tx);z-index:1;user-select:none}
+.ed-code textarea{background:transparent!important;color:transparent!important;-webkit-text-fill-color:transparent;caret-color:var(--tx);z-index:2;resize:none;outline:none}
+.ed-code textarea::selection{background:rgba(59,130,246,.32);color:transparent;-webkit-text-fill-color:transparent}
+.hl-ans{color:#dc2626;background:rgba(239,68,68,.13);border-radius:3px;text-shadow:0 0 .35px currentColor}
+.dark .hl-ans{color:#f87171;background:rgba(239,68,68,.2)}
+.hl-q{color:#1d4ed8;background:rgba(59,130,246,.12);border-radius:3px;text-shadow:0 0 .35px currentColor}
+.dark .hl-q{color:#60a5fa;background:rgba(59,130,246,.2)}
+.hl-opt{color:#0284c7;text-shadow:0 0 .3px currentColor}
+.dark .hl-opt{color:#38bdf8}
+.hl-gt{color:#b45309;background:rgba(245,158,11,.11);border-radius:3px}
+.dark .hl-gt{color:#fbbf24;background:rgba(245,158,11,.16)}
+.hl-tag{color:#7c3aed;background:rgba(139,92,246,.13);border-radius:3px;text-shadow:0 0 .35px currentColor}
+.dark .hl-tag{color:#c084fc;background:rgba(139,92,246,.22)}
+.hl-math{color:#059669;background:rgba(16,185,129,.1);border-radius:3px}
+.dark .hl-math{color:#34d399;background:rgba(16,185,129,.15)}
 .bnav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;background:var(--sf);border-top:1px solid var(--bd);padding:.3rem .5rem calc(.3rem + env(safe-area-inset-bottom))}
 .bn{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:.4rem 0;border-radius:.7rem;font-size:11px;font-weight:600;color:var(--tx2)}.bn i{font-size:1.05rem}.bn.on{color:var(--ac-t)}
 .mkfab{position:fixed;right:1rem;bottom:calc(4.7rem + env(safe-area-inset-bottom));width:3.25rem;height:3.25rem;border-radius:999px;background:var(--ac);color:#fff;font-size:1.1rem;box-shadow:0 8px 20px rgb(16 28 59/.3);z-index:25}
@@ -1017,21 +1035,35 @@ Câu 4: Tính $\\sqrt{25}\\div 2$.
 *ĐA: 2,5 | 2.5`;
 function quizForm(id=null){if(!canMake()||(id&&!canEdit(S.quizzes.find(x=>x.id==id))))return toast('Bạn không có quyền','err');editId=id;const q=id?S.quizzes.find(x=>x.id==id):null,raw=q?toRaw(q.qs):'';
  $('#modal').innerHTML=`<div class="ed fixed inset-0 z-40 flex flex-col" data-t="code" style="background:var(--bg)">
- <header class="flex items-center gap-2 px-3 py-2.5 border-b border-[color:var(--bd)]" style="background:var(--sf)"><button class="ib" onclick="closeEd()" title="Đóng"><i class="fa fa-xmark"></i></button><b>${q?'Cập nhật đề':'Tạo đề mới'}</b><span id="edinfo" class="text-xs text-slate-500 ml-1"></span>
-  <div class="ml-auto flex items-center gap-2"><label class="btn b2 cursor-pointer"><i class="fa fa-file-arrow-up sm:mr-1.5"></i><span class="hidden sm:inline">Tải .txt</span><input type="file" accept=".txt" hidden onchange="readTxt(this)"></label><button class="btn b2" onclick="skel()"><i class="fa fa-wand-magic-sparkles sm:mr-1.5"></i><span class="hidden sm:inline">Khung mẫu</span></button><button class="btn" onclick="saveQ()">${q?'Lưu':'Lưu đề'}</button></div></header>
- <details class="px-4 py-2 border-b border-[color:var(--bd)]" ${q?'':'open'}><summary class="cursor-pointer text-sm font-medium">Cấu hình đề thi</summary>
+ <header class="flex items-center gap-2 px-3 py-2 border-b border-[color:var(--bd)] shrink-0" style="background:var(--sf)"><button class="ib shrink-0" onclick="closeEd()" title="Đóng"><i class="fa fa-xmark"></i></button><div class="min-w-0 leading-tight"><b class="block truncate text-sm sm:text-base">${q?'Cập nhật đề':'Tạo đề mới'}</b><span id="edinfo" class="block text-[11px] text-slate-500 truncate"></span></div>
+  <div class="ml-auto flex items-center gap-1.5 sm:gap-2 shrink-0"><label class="btn b2 cursor-pointer px-2.5 sm:px-3.5" title="Tải .txt"><i class="fa fa-file-arrow-up sm:mr-1.5"></i><span class="hidden sm:inline">Tải .txt</span><input type="file" accept=".txt" hidden onchange="readTxt(this)"></label><button class="btn b2 px-2.5 sm:px-3.5" onclick="skel()" title="Khung mẫu"><i class="fa fa-wand-magic-sparkles sm:mr-1.5"></i><span class="hidden sm:inline">Khung mẫu</span></button><button class="btn px-3.5" onclick="saveQ()">${q?'Lưu':'Lưu đề'}</button></div></header>
+ <details class="px-4 py-2 border-b border-[color:var(--bd)] shrink-0 max-h-[45vh] overflow-y-auto" ${q?'':'open'}><summary class="cursor-pointer text-sm font-medium">Cấu hình đề thi</summary>
   <div class="grid gap-3 md:grid-cols-4 mt-3 pb-1"><input id="qt" class="inp md:col-span-2" placeholder="Tên đề thi" value="${esc(q?.title||'')}"><input id="qd" type="number" class="inp" value="${q?.dur||45}" min="1" title="Thời gian (phút)"><select id="qc" class="inp"><option value="">Tất cả các lớp</option>${clsOpts(q?.classId)}</select>
   <select id="qm" class="inp"><option value="multi" ${q?.mode=='once'?'':'selected'}>Luyện tập</option><option value="once" ${q?.mode=='once'?'selected':''}>Kiểm tra (1 lần)</option></select>
   <div class="text-sm md:col-span-3 flex flex-wrap gap-x-5 gap-y-1 items-center"><label><input type="checkbox" id="q1" ${q?.shuffle?'checked':''}> Đảo câu hỏi và đáp án</label><label><input type="checkbox" id="q2" ${q?q.anti?'checked':'':'checked'}> Chống gian lận</label><label><input type="checkbox" id="q3" ${q?q.show?'checked':'':'checked'}> Cho xem đáp án</label>${canArchive()?`<label><input type="checkbox" id="q4" ${q?.archived?'checked':''}> Lưu trữ đề</label>`:''}</div></div></details>
- <div class="seg lg:hidden mx-3 mt-3"><button class="on" data-k="code" onclick="edTab('code')">Soạn mã</button><button data-k="pv" onclick="edTab('pv')">Xem trước</button></div>
- <div class="flex-1 min-h-0 grid lg:grid-cols-2 grid-rows-[minmax(0,1fr)] mt-3 lg:mt-0">
-  <section id="edR" class="min-h-0 overflow-auto p-4"><div id="pv"></div></section>
-  <section id="edL" class="min-h-0 flex-col lg:border-l border-[color:var(--bd)]"><div class="px-4 py-2 text-xs font-semibold uppercase tracking-wider text-slate-500 border-b border-[color:var(--bd)]">Mã đề</div><textarea id="qx" spellcheck="false" class="flex-1 min-h-0 w-full p-4 font-mono text-[13px] leading-6 outline-none resize-none" oninput="edPrev()"></textarea></section></div></div>`;
- edInit=raw;$('#qx').value=raw;edPrev(1)}
-const edTab=t=>{$('.ed').dataset.t=t;document.querySelectorAll('.ed .seg button').forEach(b=>b.classList.toggle('on',b.dataset.k==t));if(t=='pv')edPrev(1)};
+ <div class="seg lg:hidden mx-3 mt-2.5 shrink-0"><button class="on" data-k="code" onclick="edTab('code')">Soạn mã</button><button data-k="pv" onclick="edTab('pv')">Xem trước</button></div>
+ <div class="flex-1 min-h-0 grid lg:grid-cols-2 grid-rows-[minmax(0,1fr)] mt-2.5 lg:mt-0">
+  <section id="edR" class="min-h-0 overflow-auto p-4 pb-12"><div id="pv"></div></section>
+  <section id="edL" class="min-h-0 flex flex-col lg:border-l border-[color:var(--bd)]"><div class="px-4 py-2 text-xs font-semibold text-slate-500 border-b border-[color:var(--bd)] flex flex-wrap items-center justify-between gap-2 shrink-0"><span class="uppercase tracking-wider">Mã đề</span><span class="flex flex-wrap items-center gap-2 text-[11px] font-medium"><span class="hl-ans px-1">*Đáp án đúng</span><span class="hl-q px-1">Câu</span><span class="hl-gt px-1">*GT</span><span class="hl-tag px-1">[Đoạn văn]</span></span></div><div class="ed-code"><pre id="qxh" aria-hidden="true"></pre><textarea id="qx" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" oninput="edSync();edPrev()" onscroll="edScr()"></textarea></div></section></div></div>`;
+ edInit=raw;$('#qx').value=raw;edSync();edPrev(1)}
+function edInline(s){return esc(s).replace(/(\$\$[^$\n]*\$\$|\$[^$\n]+\$)/g,'<span class="hl-math">$1</span>')}
+function edHL(v){let ig=false,md='text',isCor=false;const out=v.replace(/\r/g,'').split('\n').map(ln=>{const tr=ln.trim();let m;
+ if(/^\[ĐOẠN VĂN\]$/i.test(tr)){ig=true;md='grp';isCor=false;return `<span class="hl-tag">${esc(ln)}</span>`}
+ if(/^\[\/ĐOẠN VĂN\]$/i.test(tr)||/^\[\/?HẾT ĐOẠN VĂN\]$/i.test(tr)){ig=false;md='text';isCor=false;return `<span class="hl-tag">${esc(ln)}</span>`}
+ if(ig)return edInline(ln);
+ if(m=ln.match(/^(\s*Câu\s*\d+\s*[:.])(.*)$/i)){md='text';isCor=false;return `<span class="hl-q">${esc(m[1])}</span>${edInline(m[2])}`}
+ if(/^\s*\*\s*(?:[A-D]\.|[a-d]\))/.test(ln)){md='opt';isCor=true;return `<span class="hl-ans">${esc(ln)}</span>`}
+ if(m=ln.match(/^(\s*(?:[A-D]\.|[a-d]\)))(.*)$/)){md='opt';isCor=false;return `<span class="hl-opt">${esc(m[1])}</span>${edInline(m[2])}`}
+ if(/^\s*\*\s*(?:ĐA|KQ)\s*:/i.test(ln)){md='sa';isCor=true;return `<span class="hl-ans">${esc(ln)}</span>`}
+ if(/^\s*\*\s*GT\s*:/i.test(ln)){md='exp';isCor=false;return `<span class="hl-gt">${esc(ln)}</span>`}
+ if(tr){if(md=='opt'&&isCor)return `<span class="hl-ans">${esc(ln)}</span>`;if(md=='exp')return `<span class="hl-gt">${esc(ln)}</span>`}
+ return edInline(ln)}).join('\n');return out+(v.endsWith('\n')?' ':'')}
+function edSync(){const ta=$('#qx'),hl=$('#qxh');if(!ta||!hl)return;hl.innerHTML=edHL(ta.value);hl.scrollTop=ta.scrollTop;hl.scrollLeft=ta.scrollLeft}
+function edScr(){const ta=$('#qx'),hl=$('#qxh');if(ta&&hl){hl.scrollTop=ta.scrollTop;hl.scrollLeft=ta.scrollLeft}}
+const edTab=t=>{$('.ed').dataset.t=t;document.querySelectorAll('.ed .seg button').forEach(b=>b.classList.toggle('on',b.dataset.k==t));if(t=='pv')edPrev(1);else requestAnimationFrame(edSync)};
 function closeEd(){if($('#qx').value!==edInit&&!confirm('Bỏ thay đổi chưa lưu?'))return;$('#modal').innerHTML=''}
-const skel=()=>{if($('#qx').value.trim()&&!confirm('Thay bằng khung mẫu?'))return;$('#qx').value=ED_SKEL;edPrev(1)};
-function readTxt(el){const f=el.files[0];if(f){const r=new FileReader();r.onload=()=>{$('#qx').value=r.result;edPrev(1)};r.readAsText(f)}}
+const skel=()=>{if($('#qx').value.trim()&&!confirm('Thay bằng khung mẫu?'))return;$('#qx').value=ED_SKEL;edSync();edPrev(1)};
+function readTxt(el){const f=el.files[0];if(f){const r=new FileReader();r.onload=()=>{$('#qx').value=r.result;edSync();edPrev(1)};r.readAsText(f)}}
 function edPrev(now){clearTimeout(edT);const run=()=>{const v=$('#qx').value;EP=parse(v,1);const h=(v.match(/^\s*Câu\s*\d+\s*[:.]/gim)||[]).length,r=$('#edR'),y=r.scrollTop;
   $('#pv').innerHTML=edH();r.scrollTop=y;math($('#pv'));$('#edinfo').innerHTML=`${EP.length} câu`+(h>EP.length?` <span style="color:var(--wa-t)">· ${h-EP.length} chưa nhận diện</span>`:'')};now?run():edT=setTimeout(run,180)}
 function edH(){if(!EP.length)return `<div class="text-center py-16 text-slate-500"><i class="fa fa-wand-magic-sparkles text-2xl mb-3"></i><p>Bản xem trước khi soạn đề.</p><button class="btn b2 mt-3" onclick="skel()">Chèn khung mẫu</button></div>`;
@@ -1042,7 +1074,7 @@ function edH(){if(!EP.length)return `<div class="text-center py-16 text-slate-50
   return `<div class="card mb-3" style="padding:1rem"><div class="flex items-center gap-2 mb-2"><b class="text-[color:var(--ac-t)]">Câu ${esc(x.num)}</b><span class="badge">${{mc:'Trắc nghiệm',tf:'Đúng/Sai',sa:'Trả lời ngắn'}[x.type]}</span></div>${x.group&&x.group!=EP[i-1]?.group?`<div class="mb-2 p-3 rounded-xl text-sm leading-relaxed whitespace-pre-line" style="background:var(--mu)">${rtf(x.group,x.num)}</div>`:''}<p class="whitespace-pre-line font-medium mb-1">${rtf(x.text)}</p>${b}${x.exp?`<div class="mt-2 text-xs p-2.5 rounded-lg whitespace-pre-line" style="background:var(--mu)"><b>Lời giải:</b> ${rtf(x.exp)}</div>`:''}</div>`}).join('')}
 function edTop(ta,n,lh){const cs=getComputedStyle(ta),m=document.createElement('div');m.style.cssText=`position:absolute;visibility:hidden;left:-9999px;box-sizing:border-box;white-space:pre-wrap;overflow-wrap:anywhere;font:${cs.font};line-height:${cs.lineHeight};padding:${cs.padding};width:${ta.clientWidth}px`;m.textContent=ta.value.split('\n').slice(0,n).join('\n')+(n?'\n':'')+'x';document.body.append(m);const t=m.scrollHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-lh;m.remove();return Math.max(0,t)}
 function edApply(ch,ln){const ta=$('#qx'),L=ta.value.replace(/\r/g,'').split('\n');ch.forEach(([n,f])=>{if(n!=null)L[n]=f(L[n])});const y=ta.scrollTop;ta.value=L.join('\n');ta.scrollTop=y;ta.scrollLeft=0;
- const lh=parseFloat(getComputedStyle(ta).lineHeight)||22,top=edTop(ta,ln??ch[0][0],lh);if(top<ta.scrollTop||top>ta.scrollTop+ta.clientHeight-2*lh)ta.scrollTop=Math.max(0,top-ta.clientHeight/2);edPrev(1)}
+ const lh=parseFloat(getComputedStyle(ta).lineHeight)||22,top=edTop(ta,ln??ch[0][0],lh);if(top<ta.scrollTop||top>ta.scrollTop+ta.clientHeight-2*lh)ta.scrollTop=Math.max(0,top-ta.clientHeight/2);edSync();edPrev(1)}
 const edMC=(i,k)=>edApply(EP[i]._L.mc.map((n,j)=>[n,l=>l.replace(/^(\s*)\*?\s*(?=[A-D]\.)/,j==k?'$1*':'$1')]),EP[i]._L.mc[k]);
 const edTF=(i,k,v)=>edApply([[EP[i]._L.tf[k],l=>l.replace(/^(\s*)\*?\s*(?=[a-d]\))/,v?'$1*':'$1')]]);
 const edSA=(i,v)=>edApply([[EP[i]._L.sa,l=>l.replace(/^(\s*\*\s*(?:ĐA|KQ)\s*:\s*).*$/i,(m,a)=>a+v.trim())]]);
