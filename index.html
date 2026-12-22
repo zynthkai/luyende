@@ -101,6 +101,18 @@ html:not(.dark) .tgl span:first-child,html.dark .tgl span:last-child{background:
 .q-img-cap{display:block;font-size:.75rem;font-weight:400;color:var(--tx2);margin-top:.3rem}
 #imgzoom{position:fixed;inset:0;z-index:80;background:rgba(2,6,23,.88);display:none;align-items:center;justify-content:center;flex-direction:column;gap:.75rem;padding:1rem;cursor:zoom-out;backdrop-filter:blur(4px)}
 #imgzoom img{max-width:95vw;max-height:85vh;object-fit:contain;border-radius:.75rem;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.sw{position:relative;display:inline-flex;align-items:center;width:2.55rem;height:1.45rem;flex-shrink:0;cursor:pointer}
+.sw input{opacity:0;width:0;height:0;position:absolute}
+.sw i{position:absolute;inset:0;border-radius:999px;background:var(--bd);transition:background-color .15s}
+.sw i:after{content:'';position:absolute;top:2px;left:2px;width:calc(1.45rem - 4px);height:calc(1.45rem - 4px);border-radius:999px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.22);transition:transform .15s}
+.sw input:checked+i{background:var(--ac)}
+.sw input:checked+i:after{transform:translateX(1.1rem)}
+.sw input:disabled+i{opacity:.45;cursor:not-allowed}
+.pchip{display:inline-flex;align-items:center;gap:.25rem;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--ac-s);color:var(--ac-t)}
+.pchip.warn{background:var(--wa-s);color:var(--wa-t)}
+.pchip.ok{background:var(--ok-s);color:var(--ok-t)}
+.pchip.er{background:var(--er-s);color:var(--er-t)}
+.pchip.mu{background:var(--mu);color:var(--tx2)}
 .bnav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;background:var(--sf);border-top:1px solid var(--bd);padding:.3rem .5rem calc(.3rem + env(safe-area-inset-bottom))}
 .bn{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:.4rem 0;border-radius:.7rem;font-size:11px;font-weight:600;color:var(--tx2)}.bn i{font-size:1.05rem}.bn.on{color:var(--ac-t)}
 .mkfab{position:fixed;right:1rem;bottom:calc(4.7rem + env(safe-area-inset-bottom));width:3.25rem;height:3.25rem;border-radius:999px;background:var(--ac);color:#fff;font-size:1.1rem;box-shadow:0 8px 20px rgb(16 28 59/.3);z-index:25}
@@ -406,22 +418,51 @@ function pickClass(u){if(!S.classes.length){u.classId='';return finG(u)}pend=u;
  modal(`<h3 class="text-xl font-bold mb-1">Chọn lớp / phòng học</h3><p class="text-sm text-slate-500 mb-3">Chào ${esc(u.name)}, hãy chọn lớp để hoàn tất đăng ký.</p><select id="gc" class="inp">${clsOpts()}</select><button class="btn w-full mt-3" onclick="finG()">Hoàn tất đăng ký</button><p class="text-center text-xs text-slate-500 mt-3 cursor-pointer" onclick="modal('');fauth?.signOut()">Hủy và đăng xuất</p>`,1)}
 async function finG(u){u=u||pend;if(!u)return;if(!u.classId&&$('#gc'))u.classId=$('#gc').value;save('users',u,true);modal('');login(u)}
 // ===== Render =====
-const canMake=()=>!!me&&(me.role=='admin'||me.role=='teacher'||me.role=='student');
-const canEdit=q=>!!q&&canMake()&&(me.role=='admin'||q.ownerId==me.id);
-const canDel=q=>!!q&&(me.role=='admin'||(me.role=='teacher'&&q.ownerId==me.id));
-const canArchive=()=>me?.role=='admin';
-const canSee=q=>me.role=='admin'||canEdit(q)||!q.classId||q.classId==me.classId;
+const ROLE_PERMS={
+ admin:{make:true,editOwn:true,editAll:true,delOwn:true,delAll:true,archive:true,seeAll:true,exportCsv:true},
+ teacher:{make:true,editOwn:true,editAll:false,delOwn:true,delAll:false,archive:false,seeAll:false,exportCsv:true},
+ student:{make:true,editOwn:true,editAll:false,delOwn:false,delAll:false,archive:false,seeAll:false,exportCsv:false},
+ banned:{make:false,editOwn:false,editAll:false,delOwn:false,delAll:false,archive:false,seeAll:false,exportCsv:false}
+};
+const PERM_DEF=[
+ ['make','Tạo đề mới','Cho phép soạn và đăng đề thi mới','fa-plus'],
+ ['editOwn','Sửa đề của mình','Chỉnh sửa các đề do chính người này tạo','fa-pen'],
+ ['editAll','Sửa mọi đề thi','Chỉnh sửa tất cả đề trên hệ thống','fa-pen-to-square'],
+ ['delOwn','Xóa đề của mình','Xóa các đề do chính người này tạo','fa-trash'],
+ ['delAll','Xóa mọi đề thi','Xóa bất kỳ đề nào trên hệ thống','fa-trash-can'],
+ ['archive','Lưu trữ / Khôi phục','Chuyển đề vào kho lưu trữ và khôi phục','fa-box-archive'],
+ ['seeAll','Xem đề mọi lớp','Hiển thị đề giao cho tất cả các lớp','fa-eye'],
+ ['exportCsv','Xuất bảng điểm CSV','Tải file CSV thống kê ở bảng xếp hạng','fa-file-excel']
+];
+const hasPerm=(k,u=me)=>{
+ if(!u||u.role=='banned')return false;
+ if(u.role=='admin')return true;
+ if(u.perms&&typeof u.perms[k]==='boolean')return u.perms[k];
+ return !!ROLE_PERMS[u.role]?.[k];
+};
+const validEditIds=u=>Array.isArray(u?.editQuizIds)?u.editQuizIds.filter(id=>S.quizzes.some(q=>q.id==id)):[];
+const hasCustomPerm=u=>{
+ if(!u||u.role=='admin')return false;
+ if(u.perms&&PERM_DEF.some(([k])=>typeof u.perms[k]==='boolean'&&u.perms[k]!==!!ROLE_PERMS[u.role]?.[k]))return true;
+ return validEditIds(u).length>0;
+};
+const canMake=()=>hasPerm('make');
+const canEdit=q=>!!q&&(hasPerm('editAll')||(hasPerm('editOwn')&&q.ownerId==me.id)||(me?.role!='banned'&&Array.isArray(me?.editQuizIds)&&me.editQuizIds.includes(q.id)));
+const canDel=q=>!!q&&(hasPerm('delAll')||(hasPerm('delOwn')&&q.ownerId==me.id));
+const canArchive=()=>hasPerm('archive');
+const canSee=q=>!!q&&(hasPerm('seeAll')||canEdit(q)||q.ownerId==me?.id||!q.classId||q.classId==me?.classId);
+const canExport=q=>!!q&&hasPerm('exportCsv')&&(me.role=='admin'||hasPerm('editAll')||hasPerm('seeAll')||q.ownerId==me.id||me.perms?.exportCsv===true);
 const NAV=[['dash','fa-chart-pie','Tổng quan'],['home','fa-book-open','Đề thi'],['lb','fa-trophy','Xếp hạng'],['rooms','fa-tv','Xem chung']];
 const VT={rooms:['rooms','Xem chung YouTube'],room:['rooms','Phòng xem chung'],dash:['dash','Tổng quan'],home:['home','Đề thi'],lb:['lb','Bảng xếp hạng'],history:['home','Lịch sử làm bài'],res:['home','Kết quả'],rev:['home','Xem lại bài']};
 const shellH=()=>`<div id="shell" class="flex min-h-screen ${localStorage.getItem('qz_sb')=='1'?'col':''}"><div id="bk" class="fixed inset-0 z-30 bg-black/40" onclick="sbToggle()"></div>
 <aside class="sb"><div class="flex items-center gap-2.5 px-1.5 pb-5"><div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-sm" style="background:var(--ac);color:#fff"><i class="fa fa-graduation-cap"></i></div><b class="lbl text-[17px] tracking-tight">dz1stVN</b></div>
-<nav class="flex-1 space-y-1">${NAV.map(([v,i,l])=>`<button class="nv" data-v="${v}" onclick="go('${v}')"><i class="fa ${i}"></i><span class="lbl">${l}</span></button>`).join('')}${canMake()?`<p class="lbl text-[11px] font-bold uppercase tracking-wider text-slate-400 px-3 pt-4 pb-1">${({admin:'Quản trị',teacher:'Giáo viên'})[me.role]||'Học sinh'}</p><button class="nv" onclick="quizForm()"><i class="fa fa-plus"></i><span class="lbl">Tạo đề mới</span></button>${me.role=='admin'?`<button class="nv" onclick="clsMgr()"><i class="fa fa-users"></i><span class="lbl">Quản lý lớp</span></button>`:''}`:''}</nav>
+<nav class="flex-1 space-y-1">${NAV.map(([v,i,l])=>`<button class="nv" data-v="${v}" onclick="go('${v}')"><i class="fa ${i}"></i><span class="lbl">${l}</span></button>`).join('')}${canMake()||me.role=='admin'?`<p class="lbl text-[11px] font-bold uppercase tracking-wider text-slate-400 px-3 pt-4 pb-1">${({admin:'Quản trị',teacher:'Giáo viên'})[me.role]||'Học sinh'}</p>${canMake()?`<button class="nv" onclick="quizForm()"><i class="fa fa-plus"></i><span class="lbl">Tạo đề mới</span></button>`:''}${me.role=='admin'?`<button class="nv" onclick="clsMgr('cls')"><i class="fa fa-users"></i><span class="lbl">Quản lý lớp</span></button><button class="nv" onclick="clsMgr('perm')"><i class="fa fa-user-shield"></i><span class="lbl">Phân quyền</span></button>`:''}`:''}</nav>
 <button class="nv" onclick="logout()"><i class="fa fa-right-from-bracket"></i><span class="lbl">Đăng xuất</span></button></aside>
 <div class="flex-1 min-w-0"><header class="top"><button class="ib" onclick="sbToggle()" title="Thu gọn menu"><i class="fa fa-bars"></i></button><span id="pt" class="text-sm font-medium mr-auto"></span>${tbtn()}<button class="flex items-center gap-2 ml-1" onclick="profile()"><img src="${av(me)}" class="w-8 h-8 rounded-full object-cover"><span class="hidden sm:block text-[13px] font-medium text-left leading-tight">${esc(me.name)}<small class="block font-normal text-slate-500">${({admin:'Quản trị viên',teacher:'Giáo viên'})[me.role]||'Học sinh'}</small></span></button></header><main id="main" class="p-4 md:p-6 max-w-6xl mx-auto"></main><nav class="bnav md:hidden">${NAV.map(([v,i,l])=>`<button class="bn" data-v="${v}" onclick="go('${v}')"><i class="fa ${i}"></i><span>${l}</span></button>`).join('')}<button class="bn" onclick="sbToggle()"><i class="fa fa-bars"></i><span>Menu</span></button></nav></div></div>`;
 let shellKey='',ch=[];
 function render(){const app=$('#app'),y=window.scrollY;
  if(!me||view=='exam'){shellKey='';app.innerHTML=!me?authH():examH();if(view=='exam'&&ex)saveEx()}
- else{const k=me.id+me.name+me.avatar+me.role;if(k!=shellKey){app.innerHTML=shellH();shellKey=k}
+ else{const k=me.id+me.name+me.avatar+me.role+JSON.stringify(me.perms||'')+(me.editQuizIds?.length||0);if(k!=shellKey){app.innerHTML=shellH();shellKey=k}
   $('#main').innerHTML=({dash:dashH,home:homeH,lb:lbH,history:histH,res:resH,rev:revH,rooms:roomsH,room:roomH}[view])();navState()}
  mathView();charts();if(view=='room')roomMount();else if(RM)roomLeave();if(view=='exam'){const pl=$('#pal'),c=$('#pal .cur');if(pl&&c)pl.scrollLeft=c.offsetLeft-pl.clientWidth/2+c.clientWidth/2}tIcon();requestAnimationFrame(()=>window.scrollTo({top:y,behavior:'instant'}))}
 function navState(){const[n,t]=VT[view];document.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v==n));$('#pt').textContent=t;$('#shell').classList.remove('opn')}
@@ -451,7 +492,7 @@ function homeH(){const vis=S.quizzes.filter(canSee),qs=vis.filter(q=>!q.archived
   return `<div class="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5 px-4 sm:px-5 py-4 border-b border-[color:var(--bd)] last:border-0"><div class="flex items-start justify-between gap-3 sm:contents"><div class="min-w-0 sm:flex-1"><div class="font-medium">${esc(q.title)}</div><div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 mt-1"><span>${q.qs.length} câu</span><span>${q.dur} phút</span><span>${q.classId?esc(cn(q.classId)):'Tất cả lớp'}</span><span class="badge ${q.mode=='once'?'warn':''}">${q.mode=='once'?'Kiểm tra · 1 lần':'Luyện tập'}</span>${q.archived?'<span class="badge"><i class="fa fa-box-archive mr-1"></i>Lưu trữ</span>':''}</div></div><div class="shrink-0 text-right sm:w-20">${rr.length?`<div class="font-semibold num">${+b.toFixed(2)}</div><div class="text-xs text-slate-500">${rr.length} lượt</div>`:rs.length?`<span class="text-xs text-slate-500">Đã luyện ${rs.length}</span>`:'<span class="text-xs text-slate-500">Chưa làm</span>'}</div></div><div class="flex items-center gap-2">${once?'':`<button class="btn flex-1 sm:flex-none" onclick="start('${q.id}')">${rs.length?'Làm lại':'Làm bài'}</button>`}${rs.length?`<button class="btn b2" onclick="review('${rs.at(-1).id}')">Xem lại</button><button class="btn b2" title="Lịch sử làm bài" onclick="hist('${q.id}')"><i class="fa fa-clock-rotate-left"></i><span class="hidden sm:inline ml-1.5">Lịch sử</span></button>`:''}${canEdit(q)||canArchive()||canDel(q)?`<span class="ml-auto sm:ml-0 flex">${canEdit(q)?`<button class="ib" title="Sửa đề" onclick="quizForm('${q.id}')"><i class="fa fa-pen"></i></button>`:''}${canArchive()?`<button class="ib" title="${q.archived?'Khôi phục khỏi lưu trữ':'Lưu trữ đề'}" onclick="toggleArchive('${q.id}')"><i class="fa fa-${q.archived?'box-open':'box-archive'}"></i></button>`:''}${canDel(q)?`<button class="ib" title="Xóa đề" onclick="delQ('${q.id}')"><i class="fa fa-trash"></i></button>`:''}</span>`:''}</div></div>`};
  const dn=q=>S.results.some(r=>r.quizId==q.id&&r.userId==me.id&&!r.pm),list=isArch?archQs:qs.filter(q=>hf=='all'||(hf=='done')==dn(q));
  return `<p class="eyebrow mb-3">${isArch?'Kho lưu trữ':'Đề thi'} · Lớp ${esc(cn(me.classId))}</p><h1 class="hero">${isArch?'Đề đã<br><em>lưu trữ.</em>':'Chọn đề<br><em>để bắt đầu.</em>'}</h1><p class="text-slate-500 mt-3 mb-5 max-w-xl hidden sm:block">${isArch?`${archQs.length} đề đã được lưu trữ. Các đề này ẩn khỏi màn hình chính nhưng vẫn có thể làm lại và xem lịch sử bình thường.`:`${qs.length} đề được giao${me.bio?` · ${esc(me.bio)}`:''}. Làm bài, xem lại từng câu và theo dõi tiến bộ qua mỗi lượt.`}</p><div class="flex flex-wrap items-center gap-3 mb-4"><div class="seg flex-1" style="min-width:250px">${[['all','Tất cả'],['todo','Chưa làm'],['done','Đã làm']].map(([k,l])=>`<button class="${hf==k?'on':''}" onclick="hf='${k}';render()">${l}</button>`).join('')}</div>${(archQs.length||canArchive())?`<button class="btn ${isArch?'':'b2'} inline-flex items-center gap-1.5" onclick="hf='${isArch?'all':'arch'}';render()"><i class="fa fa-box-archive"></i><span>Lưu trữ</span>${archQs.length?`<span class="badge" style="${isArch?'background:rgba(255,255,255,.22);color:#fff':''}">${archQs.length}</span>`:''}</button>`:''}${canMake()?`<button class="btn hidden sm:inline-flex items-center" onclick="quizForm()"><i class="fa fa-plus mr-1.5"></i>Tạo đề mới</button><button class="mkfab sm:hidden" aria-label="Tạo đề mới" onclick="quizForm()"><i class="fa fa-plus"></i></button>`:''}</div><div class="card" style="padding:0;overflow:hidden">${list.map(row).join('')||emp(isArch?'fa-box-archive':'fa-book-open',isArch?'Chưa có đề nào trong kho lưu trữ.':'Không có đề nào trong mục này.')}</div>`}
-async function toggleArchive(id){if(!canArchive())return toast('Chỉ quản trị viên mới có quyền lưu trữ đề','err');const q=S.quizzes.find(x=>x.id==id);if(!q)return;q.archived=!q.archived;await save('quizzes',q);toast(q.archived?'Đã chuyển đề vào kho lưu trữ':'Đã khôi phục đề về danh sách chính');render()}
+async function toggleArchive(id){if(!canArchive())return toast('Bạn không có quyền lưu trữ đề','err');const q=S.quizzes.find(x=>x.id==id);if(!q)return;q.archived=!q.archived;await save('quizzes',q);toast(q.archived?'Đã chuyển đề vào kho lưu trữ':'Đã khôi phục đề về danh sách chính');render()}
 async function delQ(id){if(!canDel(S.quizzes.find(x=>x.id==id)))return toast('Bạn không có quyền xóa đề này','err');if(confirm('Xóa đề này?')){await del('quizzes',id);toast('Đã xóa đề');render()}}
 // ===== Tô sáng văn bản =====
 let HL={},hlT;
@@ -970,7 +1011,7 @@ const clearEx=()=>me&&localStorage.removeItem(exKey());
 async function loadEx(){if(!me)return;try{const d=JSON.parse(localStorage.getItem(exKey())||'null');if(!d)return;const q=S.quizzes.find(x=>x.id==d.qid);if(!q||!Array.isArray(d.qs)||d.qs.length!=q.qs.length||d.qs.some(s=>!q.qs[s.i]))return clearEx();if(q.mode=='once'&&S.results.some(r=>r.quizId==q.id&&r.userId==me.id))return clearEx();const qs=d.qs.map(s=>({...q.qs[s.i],i:s.i,num:q.qs[s.i].num||(s.i+1),ord:s.ord}));HL=d.HL||{};ex={q,qs,pm:!!d.pm,rv:d.rv||{},cur:Math.min(d.cur||0,qs.length-1),ans:d.ans||{},flag:d.flag||{},tabs:d.tabs||0,t0:d.t0||Date.now(),last:0};clearInterval(tm);if(!ex.pm&&!left()){toast('Hết giờ, tự nộp bài','err');await submit();return 1}view='exam';tm=setInterval(tick,1000)}catch(e){clearEx()}}
 addEventListener('beforeunload',e=>{if(ex){saveEx();e.preventDefault();e.returnValue=''}});
 addEventListener('pagehide',()=>{if(ex)saveEx()});
-async function start(id,opt){if(useFB){try{const d=await fdb.collection('users').doc(me.id).get();if(d.exists)me.role=d.data().role}catch(e){}}if(me.role=='banned'){toast('Tài khoản đã bị khóa','err');return logout()}const q=S.quizzes.find(x=>x.id==id);if(!opt&&q.mode=='multi')return modeSel(id);const o=opt||{pm:0,sq:!!q.shuffle,so:!!q.shuffle};let qs=q.qs.map((x,i)=>({...x,i,num:x.num||(i+1),ord:[0,1,2,3]}));
+async function start(id,opt){if(useFB){try{const d=await withTimeout(fdb.collection('users').doc(me.id).get(),3000);if(d.exists){const ud=d.data();me.role=ud.role;me.perms=ud.perms;me.editQuizIds=ud.editQuizIds}}catch(e){}}if(me.role=='banned'){toast('Tài khoản đã bị khóa','err');return logout()}const q=S.quizzes.find(x=>x.id==id);if(!opt&&q.mode=='multi')return modeSel(id);const o=opt||{pm:0,sq:!!q.shuffle,so:!!q.shuffle};let qs=q.qs.map((x,i)=>({...x,i,num:x.num||(i+1),ord:[0,1,2,3]}));
  if(o.so)qs.forEach(x=>x.ord=sh(x.ord));if(o.sq)qs=sh(qs);
  HL={};ex={q,qs,pm:!!o.pm,rv:{},cur:0,ans:{},flag:{},tabs:0,t0:Date.now(),last:0};view='exam';render();clearInterval(tm);tm=setInterval(tick,1000)}
 let sm={pm:0,sh:0};
@@ -1131,10 +1172,10 @@ function rankList(rows){if(!rows.length)return emp('fa-trophy','Chưa có kết 
 function lbH(){if(lb.q!='all'&&!S.quizzes.some(x=>x.id==lb.q))lb.q='all';
  const all=lb.q=='all',q=S.quizzes.find(x=>x.id==lb.q),visQ=S.quizzes.filter(canSee),actQ=visQ.filter(x=>!x.archived),arcQ=visQ.filter(x=>x.archived),rows=(all?avgRows():lbRows().map(lbItem)).map((r,i)=>({...r,pos:i+1})),k=rows.findIndex(r=>r.userId==me.id);
  return `<p class="eyebrow mb-1">Bảng xếp hạng</p><h1 class="text-2xl font-bold tracking-tight mb-1">${all?'Tổng hợp':esc(q.title)+(q.archived?' <span class="badge align-middle ml-1">Lưu trữ</span>':'')}</h1><p class="text-sm text-slate-500 mb-4">${all?'Xếp theo điểm TB các đề (lượt tốt nhất mỗi đề).':'Xếp theo điểm xếp hạng.'}</p>
- <div class="grid sm:grid-cols-[1fr_auto_auto] gap-2 mb-4"><select class="inp" onchange="lb.q=this.value;render()"><option value="all" ${all?'selected':''}>Tổng hợp · điểm TB</option>${actQ.map(x=>`<option value="${x.id}" ${x.id==lb.q?'selected':''}>${esc(x.title)}</option>`).join('')}${arcQ.length?`<optgroup label="Đã lưu trữ">${arcQ.map(x=>`<option value="${x.id}" ${x.id==lb.q?'selected':''}>${esc(x.title)} (Lưu trữ)</option>`).join('')}</optgroup>`:''}</select><select class="inp" onchange="lb.c=this.value;render()"><option value="">Tất cả lớp</option>${clsOpts(lb.c)}</select>${!all&&canEdit(q)?`<button class="btn bg" onclick="csv()"><i class="fa fa-file-excel mr-1.5"></i>Xuất CSV</button>`:''}</div>
+ <div class="grid sm:grid-cols-[1fr_auto_auto] gap-2 mb-4"><select class="inp" onchange="lb.q=this.value;render()"><option value="all" ${all?'selected':''}>Tổng hợp · điểm TB</option>${actQ.map(x=>`<option value="${x.id}" ${x.id==lb.q?'selected':''}>${esc(x.title)}</option>`).join('')}${arcQ.length?`<optgroup label="Đã lưu trữ">${arcQ.map(x=>`<option value="${x.id}" ${x.id==lb.q?'selected':''}>${esc(x.title)} (Lưu trữ)</option>`).join('')}</optgroup>`:''}</select><select class="inp" onchange="lb.c=this.value;render()"><option value="">Tất cả lớp</option>${clsOpts(lb.c)}</select>${!all&&canExport(q)?`<button class="btn bg" onclick="csv()"><i class="fa fa-file-excel mr-1.5"></i>Xuất CSV</button>`:''}</div>
  <div class="card mb-3 flex items-center justify-between" style="padding:1rem 1.25rem"><div><div class="text-xs text-slate-500">Hạng của bạn</div><div class="text-2xl font-extrabold num">${k>=0?'#'+(k+1):'—'}<span class="text-sm font-medium text-slate-500"> / ${rows.length}</span></div></div><div class="text-right">${k>=0?`<div class="text-2xl font-extrabold num" style="color:var(--ac-t)">${rows[k].main}</div><div class="text-xs text-slate-500">${rows[k].unit}</div>`:'<span class="text-sm text-slate-500">Bạn chưa có kết quả</span>'}</div></div>
  <div class="card" style="padding:.5rem">${rankList(rows)}</div>`}
-function csv(){const q=S.quizzes.find(x=>x.id==lb.q),h=['Hạng','Họ tên','Tài khoản','Lớp','Điểm XH','Điểm gốc','Thưởng tốc độ','Số câu đúng','Thời gian','Chuyển tab'];
+function csv(){const q=S.quizzes.find(x=>x.id==lb.q);if(!canExport(q))return toast('Bạn không có quyền xuất CSV','err');const h=['Hạng','Họ tên','Tài khoản','Lớp','Điểm XH','Điểm gốc','Thưởng tốc độ','Số câu đúng','Thời gian','Chuyển tab'];
  const s=[h,...lbRows().map((r,i)=>[i+1,r.name,S.users.find(u=>u.id==r.userId)?.username,cn(r.classId),r.rank,r.base,r.speed,r.ok,fmt(r.time),r.tabs])].map(a=>a.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\n');
  const l=document.createElement('a');l.href=URL.createObjectURL(new Blob(['\ufeff'+s],{type:'text/csv;charset=utf-8'}));l.download=`bang-diem-${q?.title||'de'}.csv`;l.click()}
 function toRaw(qs){
@@ -1344,7 +1385,7 @@ function openTblModal(){
   <div class="flex gap-2 mt-4"><button class="btn flex-1" onclick="tbInsert()"><i class="fa fa-check mr-1.5"></i>Chèn bảng vào đề</button><button class="btn b2" onclick="tbS.d=tbS.d.map((r,i)=>r.map((_,j)=>i===0&&tbS.hd?'Cột '+(j+1):''));renderTblGrid()">Làm trống</button></div>`);
  renderTblGrid();
 }
-function quizForm(id=null){if(!canMake()||(id&&!canEdit(S.quizzes.find(x=>x.id==id))))return toast('Bạn không có quyền','err');editId=id;const q=id?S.quizzes.find(x=>x.id==id):null,raw=q?toRaw(q.qs):'';edImgs=q?.imgs?{...q.imgs}:{};edSel=[0,0];
+function quizForm(id=null){if(id?!canEdit(S.quizzes.find(x=>x.id==id)):!canMake())return toast('Bạn không có quyền','err');editId=id;const q=id?S.quizzes.find(x=>x.id==id):null,raw=q?toRaw(q.qs):'';edImgs=q?.imgs?{...q.imgs}:{};edSel=[0,0];
  $('#modal').innerHTML=`<div class="ed fixed inset-0 z-40 flex flex-col" data-t="code" style="background:var(--bg)">
  <header class="flex items-center gap-2 px-3 py-2 border-b border-[color:var(--bd)] shrink-0" style="background:var(--sf)"><button class="ib shrink-0" onclick="closeEd()" title="Đóng"><i class="fa fa-xmark"></i></button><div class="min-w-0 leading-tight"><b class="block truncate text-sm sm:text-base">${q?'Cập nhật đề':'Tạo đề mới'}</b><span id="edinfo" class="block text-[11px] text-slate-500 truncate"></span></div>
   <div class="ml-auto flex items-center gap-1.5 sm:gap-2 shrink-0"><label class="btn b2 cursor-pointer px-2.5 sm:px-3.5" title="Tải .txt"><i class="fa fa-file-arrow-up sm:mr-1.5"></i><span class="hidden sm:inline">Tải .txt</span><input type="file" accept=".txt" hidden onchange="readTxt(this)"></label><button class="btn b2 px-2.5 sm:px-3.5" onclick="skel()" title="Khung mẫu"><i class="fa fa-wand-magic-sparkles sm:mr-1.5"></i><span class="hidden sm:inline">Khung mẫu</span></button><button class="btn px-3.5" onclick="saveQ()">${q?'Lưu':'Lưu đề'}</button></div></header>
@@ -1396,20 +1437,185 @@ const edTF=(i,k,v)=>edApply([[EP[i]._L.tf[k],l=>l.replace(/^(\s*)\*?\s*(?=[a-d]\
 const edSA=(i,v)=>edApply([[EP[i]._L.sa,l=>l.replace(/^(\s*\*\s*(?:ĐA|KQ)\s*:\s*).*$/i,(m,a)=>a+v.trim())]]);
 async function saveQ(){const raw=$('#qx').value,qs=parse(raw),t=$('#qt').value.trim();if(!t||!qs.length)return toast('Cần tên đề và ít nhất 1 câu','err');
  const bad=qs.filter(x=>x.type=='mc'&&!x.ans).length;if(bad&&!confirm(`${bad} câu chưa có đáp án. Vẫn lưu?`))return;
- const old=editId&&S.quizzes.find(x=>x.id==editId);if(editId&&!canEdit(old))return toast('Không có quyền','err');
+ const old=editId&&S.quizzes.find(x=>x.id==editId);if(editId?!canEdit(old):!canMake())return toast('Không có quyền','err');
  const usedImgs={};
  for(const m of raw.matchAll(/@(img[\w-]+)/g)){if(edImgs[m[1]])usedImgs[m[1]]=edImgs[m[1]]}
  const doc={id:editId||uid(),ownerId:old?.ownerId||me.id,archived:canArchive()?!!$('#q4')?.checked:!!old?.archived,title:t,dur:+$('#qd').value||45,classId:$('#qc').value,mode:$('#qm').value,shuffle:$('#q1').checked,anti:$('#q2').checked,show:$('#q3').checked,qs,...(Object.keys(usedImgs).length?{imgs:usedImgs}:{})};
  if(useFB&&JSON.stringify(doc).length>950000)return toast('Tổng dung lượng ảnh trong đề vượt giới hạn 1MB của Firebase. Hãy xóa bớt ảnh hoặc dùng link URL/Drive!','err');
  await save('quizzes',doc);edPop('');$('#modal').innerHTML='';toast(`Đã lưu (${qs.length} câu)`);render()}
-let cmT='cls',cmQ='',cmC='';
+let cmT='cls',cmQ='',cmC='',pmQ='',pmC='',pmF='all',pmUid=null,pmBack='perm',pmDraft=null,pmQIds=[],pmQQ='';
 const ROLE={admin:'Quản trị',teacher:'Giáo viên',student:'Học sinh',banned:'Bị khóa'};
 const clsBody=()=>`<div class="flex gap-2 mb-3"><input id="nc" class="inp" placeholder="Tên lớp mới"><button class="btn bg" onclick="addC()">Thêm</button></div>${S.classes.map(c=>{const m=S.users.filter(u=>u.classId==c.id);return `<div class="card mb-2" style="padding:1rem"><div class="flex gap-2 items-center"><b class="mr-auto">${esc(c.name)} <span class="text-slate-500 text-sm font-normal">(${m.length} thành viên)</span></b><button class="btn b2" onclick="renC('${c.id}')"><i class="fa fa-pen"></i></button><button class="btn br" onclick="delC('${c.id}')"><i class="fa fa-trash"></i></button></div><p class="text-sm text-slate-500 mt-1">${m.map(u=>esc(u.name)).join(', ')||'Chưa có'}</p></div>`}).join('')}`;
 function usrRows(){const q=cmQ.trim().toLowerCase(),L=S.users.filter(u=>(!cmC||u.classId==cmC)&&(!q||(u.name+' '+u.username+' '+(u.email||'')).toLowerCase().includes(q)));
- return L.map(u=>{const self=u.id==me.id,bn=u.role=='banned';return `<div class="flex flex-wrap items-center gap-3 py-3 border-b border-[color:var(--bd)] last:border-0"><img src="${av(u)}" class="w-9 h-9 rounded-full object-cover ${bn?'opacity-50':''}"><div class="flex-1 min-w-[150px]"><div class="font-medium">${esc(u.name)}${self?' <span class="badge">Bạn</span>':''}${bn?' <span class="badge warn">Bị khóa</span>':''}</div><div class="text-xs text-slate-500">${esc(u.email||u.username)} · ${esc(cn(u.classId))}</div></div><select class="inp" style="width:auto;padding:.4rem .7rem" ${self?'disabled':''} onchange="setRole('${u.id}',this.value)">${Object.entries(ROLE).map(([k,l])=>`<option value="${k}" ${u.role==k?'selected':''}>${l}</option>`).join('')}</select><button class="btn b2" ${self?'disabled':''} onclick="setRole('${u.id}','${bn?(u.prevRole||'student'):'banned'}')">${bn?'<i class="fa fa-lock-open mr-1.5"></i>Mở khóa':'<i class="fa fa-lock mr-1.5"></i>Khóa'}</button></div>`}).join('')||'<p class="text-center text-slate-500 py-8">Không có tài khoản.</p>'}
-const usrBody=()=>`<div class="flex flex-wrap gap-2 mb-2"><input class="inp flex-1" style="min-width:160px" placeholder="Tìm..." value="${esc(cmQ)}" oninput="cmQ=this.value;$('#ul').innerHTML=usrRows()"><select class="inp" style="width:auto" onchange="cmC=this.value;$('#ul').innerHTML=usrRows()"><option value="">Tất cả lớp</option>${clsOpts(cmC)}</select></div><p class="text-xs text-slate-500 mb-1">Tài khoản bị khóa không thể đăng nhập.</p><div id="ul" class="max-h-[55vh] overflow-auto">${usrRows()}</div>`;
-async function setRole(id,r){const u=S.users.find(x=>x.id==id);if(!u||u.id==me.id)return;if(r=='banned'&&u.role!='banned')u.prevRole=u.role;u.role=r;await save('users',u);toast(`${u.name}: ${ROLE[r]}`);$('#ul').innerHTML=usrRows()}
-function clsMgr(t){if(t)cmT=t;modal(`<h3 class="text-xl font-semibold mb-3">Quản lý lớp</h3><div class="seg mb-4"><button class="${cmT=='cls'?'on':''}" onclick="clsMgr('cls')">Lớp học</button><button class="${cmT=='usr'?'on':''}" onclick="clsMgr('usr')">Tài khoản (${S.users.length})</button></div>${cmT=='cls'?clsBody():usrBody()}`)}
+ return L.map(u=>{const self=u.id==me.id,bn=u.role=='banned',cust=hasCustomPerm(u);return `<div class="flex flex-wrap items-center gap-2.5 py-3 border-b border-[color:var(--bd)] last:border-0"><img src="${av(u)}" class="w-9 h-9 rounded-full object-cover ${bn?'opacity-50':''}"><div class="flex-1 min-w-[150px]"><div class="font-medium flex flex-wrap items-center gap-1.5">${esc(u.name)}${self?'<span class="badge">Bạn</span>':''}${bn?'<span class="badge warn">Bị khóa</span>':''}${cust?'<span class="pchip"><i class="fa fa-sliders"></i>Tùy chỉnh</span>':''}</div><div class="text-xs text-slate-500">${esc(u.email||u.username)} · ${esc(cn(u.classId))}</div></div><select class="inp" style="width:auto;padding:.4rem .7rem" ${self?'disabled':''} onchange="setRole('${u.id}',this.value)">${Object.entries(ROLE).map(([k,l])=>`<option value="${k}" ${u.role==k?'selected':''}>${l}</option>`).join('')}</select><button class="btn b2" title="Chỉnh quyền chi tiết" ${self||u.role=='admin'?'disabled':''} onclick="openPerm('${u.id}','usr')"><i class="fa fa-sliders"></i></button><button class="btn b2" ${self?'disabled':''} onclick="setRole('${u.id}','${bn?(u.prevRole||'student'):'banned'}')">${bn?'<i class="fa fa-lock-open mr-1.5"></i>Mở khóa':'<i class="fa fa-lock mr-1.5"></i>Khóa'}</button></div>`}).join('')||'<p class="text-center text-slate-500 py-8">Không có tài khoản.</p>'}
+const usrBody=()=>`<div class="flex flex-wrap gap-2 mb-2"><input class="inp flex-1" style="min-width:160px" placeholder="Tìm..." value="${esc(cmQ)}" oninput="cmQ=this.value;$('#ul').innerHTML=usrRows()"><select class="inp" style="width:auto" onchange="cmC=this.value;$('#ul').innerHTML=usrRows()"><option value="">Tất cả lớp</option>${clsOpts(cmC)}</select></div><p class="text-xs text-slate-500 mb-1">Tài khoản bị khóa không thể đăng nhập. Bấm <i class="fa fa-sliders"></i> để tùy chỉnh quyền sửa/xóa riêng từng người.</p><div id="ul" class="max-h-[55vh] overflow-auto">${usrRows()}</div>`;
+function permSummary(u){
+ if(u.role=='admin')return '<span class="pchip ok"><i class="fa fa-crown"></i>Toàn quyền hệ thống</span>';
+ if(u.role=='banned')return '<span class="pchip er"><i class="fa fa-ban"></i>Đã khóa tài khoản</span>';
+ const chips=[],add=(lbl,cls='')=>chips.push(`<span class="pchip ${cls}">${lbl}</span>`);
+ const mk=hasPerm('make',u),eo=hasPerm('editOwn',u),ea=hasPerm('editAll',u),doW=hasPerm('delOwn',u),da=hasPerm('delAll',u),ar=hasPerm('archive',u),sa=hasPerm('seeAll',u),exC=hasPerm('exportCsv',u),eq=validEditIds(u);
+ if(mk)add('Tạo đề');else add('Cấm tạo đề','warn');
+ if(ea)add('Sửa mọi đề','ok');else if(eo)add('Sửa đề riêng');else add('Không sửa đề','mu');
+ if(da)add('Xóa mọi đề','er');else if(doW)add('Xóa đề riêng','warn');
+ if(ar)add('Lưu trữ','ok');
+ if(sa)add('Xem mọi lớp');
+ if(exC)add('Xuất CSV');
+ if(!ea&&eq.length)add(`+${eq.length} đề cấp sửa`,'ok');
+ return chips.join('');
+}
+function permListRows(){
+ const q=pmQ.trim().toLowerCase();
+ const L=S.users.filter(u=>(!pmC||u.classId==pmC)&&(pmF=='all'||(pmF=='custom'?hasCustomPerm(u):u.role==pmF))&&(!q||(u.name+' '+u.username+' '+(u.email||'')).toLowerCase().includes(q)));
+ return L.map(u=>{
+  const self=u.id==me.id,adm=u.role=='admin',cust=hasCustomPerm(u);
+  return `<div class="py-3 border-b border-[color:var(--bd)] last:border-0">
+   <div class="flex flex-wrap items-center gap-3">
+    <img src="${av(u)}" class="w-9 h-9 rounded-full object-cover ${u.role=='banned'?'opacity-50':''}">
+    <div class="flex-1 min-w-[150px]">
+     <div class="font-medium flex flex-wrap items-center gap-1.5">${esc(u.name)}<span class="badge">${ROLE[u.role]||u.role}</span>${self?'<span class="badge">Bạn</span>':''}${cust?'<span class="pchip"><i class="fa fa-sliders"></i>Tùy chỉnh</span>':''}</div>
+     <div class="text-xs text-slate-500">${esc(u.email||u.username)} · ${esc(cn(u.classId))}</div>
+    </div>
+    ${adm?'<span class="text-xs text-slate-500 px-2">Toàn quyền</span>':`<button class="btn b2 text-xs px-3 py-1.5" ${self?'disabled':''} onclick="openPerm('${u.id}','perm')"><i class="fa fa-sliders mr-1.5"></i>Chỉnh quyền</button>`}
+   </div>
+   <div class="flex flex-wrap gap-1.5 mt-2 pl-12">${permSummary(u)}</div>
+  </div>`;
+ }).join('')||'<p class="text-center text-slate-500 py-8">Không có tài khoản phù hợp.</p>';
+}
+function openPerm(id,from='perm'){
+ const u=S.users.find(x=>x.id==id);if(!u||u.id==me.id)return;
+ pmUid=id;pmBack=from;pmQQ='';
+ pmDraft={};
+ PERM_DEF.forEach(([k])=>pmDraft[k]=hasPerm(k,u));
+ pmQIds=validEditIds(u);
+ cmT='perm';
+ clsMgr();
+}
+function pmPreset(type){
+ const u=S.users.find(x=>x.id==pmUid);if(!u)return;
+ if(type=='reset'){PERM_DEF.forEach(([k])=>pmDraft[k]=!!ROLE_PERMS[u.role]?.[k]);pmQIds=[]}
+ else if(type=='readonly'){PERM_DEF.forEach(([k])=>pmDraft[k]=false);pmQIds=[]}
+ else if(type=='maker'){pmDraft={make:true,editOwn:true,editAll:false,delOwn:false,delAll:false,archive:false,seeAll:false,exportCsv:false};pmQIds=[]}
+ else if(type=='editor'){pmDraft={make:true,editOwn:true,editAll:true,delOwn:false,delAll:false,archive:true,seeAll:true,exportCsv:true};pmQIds=[]}
+ clsMgr();
+}
+function pmToggle(k,val){
+ pmDraft[k]=val;
+ if(k=='editAll'&&val)pmDraft.editOwn=true;
+ if(k=='delAll'&&val)pmDraft.delOwn=true;
+ if(k=='editOwn'&&!val)pmDraft.editAll=false;
+ if(k=='delOwn'&&!val)pmDraft.delAll=false;
+ clsMgr();
+}
+function pmToggleQuiz(qid,on){
+ if(on){if(!pmQIds.includes(qid))pmQIds.push(qid)}
+ else pmQIds=pmQIds.filter(x=>x!=qid);
+ const el=$('#pmqcnt');if(el)el.textContent=pmQIds.length;
+}
+function pmQuizRows(u){
+ const q=pmQQ.trim().toLowerCase();
+ const L=S.quizzes.filter(x=>!q||(x.title+' '+cn(x.classId)).toLowerCase().includes(q));
+ return L.map(x=>{
+  const own=x.ownerId==u.id,chk=pmQIds.includes(x.id);
+  const owner=S.users.find(o=>o.id==x.ownerId)?.name;
+  return `<label class="flex items-center gap-2.5 px-3 py-2 border-b border-[color:var(--bd)] last:border-0 cursor-pointer hover:bg-[color:var(--mu)]">
+   <input type="checkbox" ${chk?'checked':''} onchange="pmToggleQuiz('${x.id}',this.checked)">
+   <div class="flex-1 min-w-0">
+    <div class="text-sm font-medium truncate">${esc(x.title)}</div>
+    <div class="text-[11px] text-slate-500 flex flex-wrap gap-2">${x.qs.length} câu · ${x.classId?esc(cn(x.classId)):'Tất cả lớp'}${owner?` · Tạo bởi ${esc(owner)}`:''}${x.archived?' · Lưu trữ':''}</div>
+   </div>
+   ${own?'<span class="badge shrink-0">Đề của họ</span>':''}
+  </label>`;
+ }).join('')||'<p class="text-center text-xs text-slate-500 py-5">Không tìm thấy đề nào.</p>';
+}
+async function savePerm(){
+ const u=S.users.find(x=>x.id==pmUid);if(!u)return;
+ const diff={};
+ PERM_DEF.forEach(([k])=>{
+  const def=!!ROLE_PERMS[u.role]?.[k];
+  if(!!pmDraft[k]!==def)diff[k]=!!pmDraft[k];
+ });
+ if(Object.keys(diff).length)u.perms=diff;else delete u.perms;
+ const cleanQ=pmDraft.editAll?[]:pmQIds.filter(id=>S.quizzes.some(q=>q.id==id));
+ if(cleanQ.length)u.editQuizIds=cleanQ;else delete u.editQuizIds;
+ await save('users',u);
+ toast(`Đã lưu phân quyền cho ${u.name}`);
+ pmUid=null;cmT=pmBack;clsMgr();render();
+}
+function permEditBody(){
+ const u=S.users.find(x=>x.id==pmUid);if(!u){pmUid=null;return permBody()}
+ const defs=ROLE_PERMS[u.role]||ROLE_PERMS.student;
+ const isAdm=u.role=='admin',isBan=u.role=='banned';
+ return `<div class="space-y-4">
+  <div class="flex flex-wrap items-center gap-3 pb-3 border-b border-[color:var(--bd)]">
+   <button class="btn b2 px-2.5 py-1.5 text-xs" onclick="pmUid=null;cmT='${pmBack}';clsMgr()"><i class="fa fa-arrow-left mr-1"></i>Quay lại</button>
+   <img src="${av(u)}" class="w-10 h-10 rounded-full object-cover">
+   <div class="flex-1 min-w-[140px]">
+    <div class="font-semibold flex flex-wrap items-center gap-1.5">${esc(u.name)} <span class="badge">${ROLE[u.role]||u.role}</span></div>
+    <div class="text-xs text-slate-500">${esc(u.email||u.username)} · ${esc(cn(u.classId))}</div>
+   </div>
+   ${isAdm?'':`<button class="btn b2 text-xs px-3 py-1.5" onclick="pmPreset('reset')"><i class="fa fa-rotate-left mr-1"></i>Mặc định vai trò</button>`}
+  </div>
+  ${isAdm?`<div class="p-3 rounded-xl text-sm" style="background:var(--mu)">Quản trị viên luôn có toàn quyền. Nếu muốn giới hạn quyền, hãy đổi vai trò ở tab Tài khoản.</div>`:`
+  ${isBan?`<div class="p-3 rounded-xl text-sm" style="background:var(--wa-s);color:var(--wa-t)"><i class="fa fa-triangle-exclamation mr-1.5"></i>Tài khoản này đang bị khóa. Các thiết lập dưới đây sẽ có hiệu lực sau khi mở khóa.</div>`:''}
+  <div>
+   <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Mẫu nhanh</div>
+   <div class="flex flex-wrap gap-1.5">
+    <button class="btn b2 text-xs px-2.5 py-1.5" onclick="pmPreset('readonly')"><i class="fa fa-book-open mr-1"></i>Chỉ làm bài</button>
+    <button class="btn b2 text-xs px-2.5 py-1.5" onclick="pmPreset('maker')"><i class="fa fa-pen mr-1"></i>Tạo &amp; sửa đề riêng</button>
+    <button class="btn b2 text-xs px-2.5 py-1.5" onclick="pmPreset('editor')"><i class="fa fa-user-pen mr-1"></i>Cộng tác viên sửa đề</button>
+   </div>
+  </div>
+  <div>
+   <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Quyền thao tác chi tiết</div>
+   <div class="grid sm:grid-cols-2 gap-2">
+    ${PERM_DEF.map(([k,lbl,desc,ic])=>{
+     const on=!!pmDraft[k],isCust=on!==!!defs[k];
+     return `<div class="flex items-center gap-3 p-2.5 rounded-xl border border-[color:var(--bd)]" style="${isCust?'background:var(--ac-s)':''}">
+      <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-xs" style="background:var(--mu);color:var(--ac-t)"><i class="fa ${ic}"></i></div>
+      <div class="flex-1 min-w-0">
+       <div class="text-sm font-medium leading-tight flex items-center gap-1.5">${lbl}${isCust?'<span class="text-[10px] font-bold uppercase text-[color:var(--ac-t)]">•</span>':''}</div>
+       <div class="text-[11px] text-slate-500 leading-snug mt-0.5">${desc}</div>
+      </div>
+      <label class="sw"><input type="checkbox" ${on?'checked':''} onchange="pmToggle('${k}',this.checked)"><i></i></label>
+     </div>`;
+    }).join('')}
+   </div>
+  </div>
+  <div>
+   <div class="flex items-center justify-between gap-2 mb-2">
+    <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Cấp quyền sửa riêng theo từng đề (<span id="pmqcnt">${pmQIds.length}</span>)</div>
+    ${!pmDraft.editAll&&pmQIds.length?`<button class="text-xs text-[color:var(--er-t)]" onclick="pmQIds=[];clsMgr()">Bỏ chọn hết</button>`:''}
+   </div>
+   ${pmDraft.editAll?`<div class="p-3 rounded-xl text-xs text-slate-500 border border-[color:var(--bd)]" style="background:var(--mu)"><i class="fa fa-circle-check text-[color:var(--ok-t)] mr-1.5"></i>Đang bật <b>Sửa mọi đề thi</b> nên người này đã có quyền sửa tất cả các đề trong hệ thống.</div>`:`
+    <input class="inp text-sm mb-2" style="padding:.45rem .75rem" placeholder="Tìm đề thi để cấp quyền sửa..." value="${esc(pmQQ)}" oninput="pmQQ=this.value;$('#pmql').innerHTML=pmQuizRows(S.users.find(x=>x.id==pmUid))">
+    <div id="pmql" class="rounded-xl border border-[color:var(--bd)] max-h-48 overflow-auto">${pmQuizRows(u)}</div>
+   `}
+  </div>
+  <div class="flex gap-2 pt-2 border-t border-[color:var(--bd)]">
+   <button class="btn flex-1" onclick="savePerm()"><i class="fa fa-check mr-1.5"></i>Lưu phân quyền</button>
+   <button class="btn b2" onclick="pmUid=null;cmT='${pmBack}';clsMgr()">Hủy</button>
+  </div>`}
+ </div>`;
+}
+function permBody(){
+ if(pmUid)return permEditBody();
+ const custCnt=S.users.filter(hasCustomPerm).length;
+ return `<div class="flex flex-wrap gap-2 mb-2">
+   <input class="inp flex-1" style="min-width:150px" placeholder="Tìm tên / email..." value="${esc(pmQ)}" oninput="pmQ=this.value;$('#pl').innerHTML=permListRows()">
+   <select class="inp" style="width:auto" onchange="pmC=this.value;$('#pl').innerHTML=permListRows()"><option value="">Tất cả lớp</option>${clsOpts(pmC)}</select>
+   <select class="inp" style="width:auto" onchange="pmF=this.value;$('#pl').innerHTML=permListRows()">
+    <option value="all" ${pmF=='all'?'selected':''}>Mọi vai trò</option>
+    <option value="custom" ${pmF=='custom'?'selected':''}>Đang tùy chỉnh (${custCnt})</option>
+    <option value="student" ${pmF=='student'?'selected':''}>Học sinh</option>
+    <option value="teacher" ${pmF=='teacher'?'selected':''}>Giáo viên</option>
+    <option value="admin" ${pmF=='admin'?'selected':''}>Quản trị</option>
+   </select>
+  </div>
+  <p class="text-xs text-slate-500 mb-1">Tùy chỉnh quyền tạo/sửa/xóa/lưu trữ hoặc cấp quyền sửa đề cụ thể cho từng người mà không cần đổi vai trò.</p>
+  <div id="pl" class="max-h-[55vh] overflow-auto">${permListRows()}</div>`;
+}
+async function setRole(id,r){const u=S.users.find(x=>x.id==id);if(!u||u.id==me.id)return;if(r=='banned'&&u.role!='banned')u.prevRole=u.role;u.role=r;await save('users',u);toast(`${u.name}: ${ROLE[r]}`);if($('#ul'))$('#ul').innerHTML=usrRows();if($('#pl'))$('#pl').innerHTML=permListRows()}
+function clsMgr(t){if(me?.role!='admin')return toast('Chỉ quản trị viên mới có quyền quản lý','err');if(t){cmT=t;pmUid=null}const custCnt=S.users.filter(hasCustomPerm).length;modal(`<h3 class="text-xl font-semibold mb-3">${cmT=='perm'?'Phân quyền chi tiết':'Quản lý lớp &amp; tài khoản'}</h3><div class="seg mb-4"><button class="${cmT=='cls'?'on':''}" onclick="clsMgr('cls')">Lớp học</button><button class="${cmT=='usr'?'on':''}" onclick="clsMgr('usr')">Tài khoản (${S.users.length})</button><button class="${cmT=='perm'?'on':''}" onclick="clsMgr('perm')">Phân quyền${custCnt?` (${custCnt})`:''}</button></div>${cmT=='cls'?clsBody():cmT=='usr'?usrBody():permBody()}`)}
 async function addC(){const n=$('#nc').value.trim();if(!n)return;await save('classes',{id:uid(),name:n});toast('Đã thêm');clsMgr()}
 async function renC(id){const c=S.classes.find(x=>x.id==id),n=prompt('Tên mới:',c.name);if(n?.trim()){c.name=n.trim();await save('classes',c);toast('Đã đổi');clsMgr();render()}}
 async function delC(id){if(!confirm('Xóa lớp?'))return;for(const u of S.users.filter(u=>u.classId==id)){u.classId='';await save('users',u)}await del('classes',id);toast('Đã xóa');clsMgr();render()}
