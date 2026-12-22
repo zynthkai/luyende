@@ -93,12 +93,52 @@ html:not(.dark) .tgl span:first-child,html.dark .tgl span:last-child{background:
 .qtbl tr:last-child td{border-bottom:0}
 .qtbl thead th{background:var(--mu);font-weight:700;color:var(--tx)}
 .qtbl tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--mu) 35%,transparent)}
-.q-img-fig{display:block;margin:.6rem 0;max-width:100%;text-align:center}
-.q-img-box{position:relative;display:inline-block;max-width:100%;border-radius:.85rem;overflow:hidden;border:1px solid var(--bd);background:var(--mu);vertical-align:middle}
-.q-img{display:block;max-width:100%;height:auto;max-height:55vh;object-fit:contain;margin:0 auto;cursor:zoom-in}
+.q-rtf{display:flow-root}
+.q-rtf:has(.q-img-fig.img-l),.q-rtf:has(.q-img-fig.img-r){text-align:justify;text-justify:inter-word}
+@media(max-width:480px){.q-rtf:has(.q-img-fig.img-l),.q-rtf:has(.q-img-fig.img-r){text-align:left}}
+.q-img-fig{position:relative;display:block;margin:.65rem 0;max-width:100%;text-align:center;line-height:1.35}
+.q-img-fig.img-c{clear:both;text-align:center}
+.q-img-fig.img-bl{clear:both;text-align:left}
+.q-img-fig.img-br{clear:both;text-align:right}
+.q-img-fig.img-l{float:left;clear:left;margin:.15rem 1rem .6rem 0;max-width:72%;text-align:center}
+.q-img-fig.img-r{float:right;clear:right;margin:.15rem 0 .6rem 1rem;max-width:72%;text-align:center}
+.q-img-fig.img-l.no-w .q-img-box,.q-img-fig.img-r.no-w .q-img-box{width:240px}
+@media(max-width:480px){
+ .q-img-fig.img-l,.q-img-fig.img-r{max-width:56%}
+ .q-img-fig.img-l{margin:.15rem .7rem .5rem 0}
+ .q-img-fig.img-r{margin:.15rem 0 .5rem .7rem}
+}
+.q-img-box{position:relative;display:inline-block;max-width:100%;border-radius:.85rem;border:1px solid var(--bd);background:var(--mu);vertical-align:middle}
+.q-img{display:block;width:100%;max-width:100%;height:auto;max-height:65vh;object-fit:contain;margin:0 auto;border-radius:calc(.85rem - 1px);cursor:zoom-in;user-select:none;-webkit-user-drag:none}
+.q-img-fig.no-w .q-img{width:auto}
+.q-img-fig.img-l.no-w .q-img,.q-img-fig.img-r.no-w .q-img{width:100%}
 .opt .q-img{max-height:220px}
-.q-img-z{position:absolute;right:6px;top:6px;width:1.75rem;height:1.75rem;border-radius:999px;background:rgba(15,23,42,.68);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:.75rem;cursor:zoom-in;backdrop-filter:blur(4px)}
-.q-img-cap{display:block;font-size:.75rem;font-weight:400;color:var(--tx2);margin-top:.3rem}
+.q-img-z{position:absolute;right:6px;top:6px;width:1.75rem;height:1.75rem;border-radius:999px;background:rgba(15,23,42,.68);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:.75rem;cursor:zoom-in;backdrop-filter:blur(4px);z-index:3}
+.q-img-cap{display:block;font-size:.75rem;font-weight:400;color:var(--tx2);margin-top:.3rem;text-align:center}
+.ed-img .q-img{cursor:pointer}
+.ed-img .q-img-box{transition:box-shadow .12s,border-color .12s}
+.ed-img:hover .q-img-box{border-color:var(--ac2)}
+.ed-img.ed-sel{z-index:20}
+.ed-img.ed-sel .q-img-box{border-color:var(--ac);box-shadow:0 0 0 2.5px color-mix(in srgb,var(--ac) 32%,transparent)}
+.ed-img.ed-sel .q-img-z{display:none}
+.ed-rh{position:absolute;z-index:8;touch-action:none;display:none}
+.ed-img.ed-sel .ed-rh{display:flex;align-items:center;justify-content:center}
+.ed-rh.se,.ed-rh.sw{bottom:-9px;width:20px;height:20px;border-radius:999px;background:var(--ac);border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.ed-rh.se{right:-9px;cursor:nwse-resize}
+.ed-rh.sw{left:-9px;cursor:nesw-resize}
+.ed-rh.e,.ed-rh.w{top:50%;transform:translateY(-50%);width:10px;height:36px;border-radius:999px;background:var(--ac);border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:ew-resize}
+.ed-rh.e{right:-6px}
+.ed-rh.w{left:-6px}
+.ed-itb{display:none;position:fixed;z-index:70;flex-wrap:wrap;align-items:center;gap:3px;padding:5px 7px;background:var(--sf);border:1px solid var(--bd);border-radius:.95rem;box-shadow:0 12px 32px rgba(15,23,42,.26);max-width:calc(100vw - 16px)}
+.ed-itb.on{display:flex}
+.ed-itb button{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:1.95rem;min-width:1.95rem;padding:0 .45rem;border-radius:.55rem;font-size:12px;font-weight:600;color:var(--tx2);transition:background-color .12s,color .12s}
+.ed-itb button:hover{background:var(--mu);color:var(--tx)}
+.ed-itb button.on{background:var(--ac-s);color:var(--ac-t)}
+.ed-itb button.er:hover{background:var(--er-s);color:var(--er-t)}
+.ed-itb .ed-sep{width:1px;height:1.25rem;background:var(--bd);margin:0 2px}
+.ed-itb .ed-mv{cursor:grab;touch-action:none;color:var(--ac-t);background:var(--ac-s)}
+.ed-itb .ed-mv:active{cursor:grabbing}
+.ed-hud{position:fixed;z-index:85;pointer-events:none;padding:5px 11px;border-radius:999px;background:rgba(15,23,42,.88);color:#fff;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;box-shadow:0 6px 18px rgba(0,0,0,.3);display:none;white-space:nowrap}
 #imgzoom{position:fixed;inset:0;z-index:80;background:rgba(2,6,23,.88);display:none;align-items:center;justify-content:center;flex-direction:column;gap:.75rem;padding:1rem;cursor:zoom-out;backdrop-filter:blur(4px)}
 #imgzoom img{max-width:95vw;max-height:85vh;object-fit:contain;border-radius:.75rem;box-shadow:0 20px 50px rgba(0,0,0,.5)}
 .sw{position:relative;display:inline-flex;align-items:center;width:2.55rem;height:1.45rem;flex-shrink:0;cursor:pointer}
@@ -176,7 +216,7 @@ span.hl{border-radius:3px;color:#0f172a;padding:0 1px}span.hl[data-c=y]{backgrou
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" onload="window.charts&&charts()"></script>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231f66ff'/%3E%3Cpath fill='%23fff' d='M32 13 5 26l27 13 27-13z'/%3E%3Cpath fill='%23fff' fill-opacity='.85' d='M16 35v10c0 5 7 9 16 9s16-4 16-9V35L32 43z'/%3E%3Cpath stroke='%23fff' stroke-width='3' stroke-linecap='round' d='M56 27v14'/%3E%3C/svg%3E">
 </head>
-<body><div id="app"><div class="flex items-center justify-center min-h-screen text-slate-500"><i class="fa fa-circle-notch fa-spin mr-2"></i> Đang tải dữ liệu...</div></div><div id="modal"></div><div id="edpop"></div><div id="imgzoom" onclick="this.style.display='none'"><img id="imgzoomI" alt=""><div id="imgzoomC" class="text-white/90 text-sm text-center max-w-xl"></div></div><div id="toast" class="fixed top-3 right-3 z-50 space-y-2"></div>
+<body><div id="app"><div class="flex items-center justify-center min-h-screen text-slate-500"><i class="fa fa-circle-notch fa-spin mr-2"></i> Đang tải dữ liệu...</div></div><div id="modal"></div><div id="edpop"></div><div id="editb" class="ed-itb" onpointerdown="event.stopPropagation()" onclick="event.stopPropagation()"></div><div id="edhud" class="ed-hud"></div><div id="imgzoom" onclick="this.style.display='none'"><img id="imgzoomI" alt=""><div id="imgzoomC" class="text-white/90 text-sm text-center max-w-xl"></div></div><div id="toast" class="fixed top-3 right-3 z-50 space-y-2"></div>
 <script>
 // ===== Firebase =====
 const firebaseConfig = {
@@ -219,23 +259,48 @@ function zoomImg(src,cap){
   if(c)c.textContent=cap||'';
   z.style.display='flex';
 }
-function renderImgTag(altRaw,srcRaw,imgs){
-  let alt=String(altRaw||'').trim(),w='';
-  const wm=alt.match(/^(.*?)\|(\d{2,4})$/);
-  if(wm){alt=wm[1].trim();w=wm[2]}
-  const src=resolveImgSrc(srcRaw,imgs);
-  if(!src)return `<span class="badge warn"><i class="fa fa-image mr-1"></i>Không tìm thấy ảnh: ${esc(srcRaw)}</span>`;
-  const st=w?` style="width:${Math.min(1200,Math.max(40,+w))}px"`:'';
-  return `<span class="q-img-fig"><span class="q-img-box"><img class="q-img" loading="lazy" src="${esc(src)}" alt="${esc(alt)}"${st} onclick="if(!this.closest('button.opt')){event.stopPropagation();zoomImg(this.src,this.alt)}"><span class="q-img-z" title="Phóng to" onclick="event.stopPropagation();zoomImg(this.previousElementSibling.src,this.previousElementSibling.alt)"><i class="fa fa-magnifying-glass-plus"></i></span></span>${alt?`<span class="q-img-cap">${esc(alt)}</span>`:''}</span>`;
+const IMG_RE=/!\[([^\]]*)\]\(([^)\n]+)\)|\[(?:IMG|ẢNH):([^\]\n]+)\]/gi;
+function normPos(p){const k=String(p||'').trim().toLowerCase();return k=='left'||k=='l'?'l':k=='right'||k=='r'?'r':k=='bl'?'bl':k=='br'?'br':'c'}
+function parseImgMeta(raw){
+  const parts=String(raw||'').split('|');
+  let w='',pos='c',gotPos=false;
+  while(parts.length>1){
+    const last=parts.at(-1).trim();
+    if(!gotPos&&/^(l|r|c|bl|br|left|right|center)$/i.test(last)){pos=normPos(last);gotPos=true;parts.pop();continue}
+    if(!w&&/^\d{2,4}$/.test(last)){w=String(Math.min(1200,Math.max(40,+last)));parts.pop();continue}
+    break;
+  }
+  return {alt:parts.join('|').trim(),w,pos};
 }
-function rtfInline(s,hlNum,imgs){
+function parseShortImg(raw){
+  const parts=String(raw||'').trim().split('|');
+  let w='',pos='c',gotPos=false;
+  while(parts.length>1){
+    const last=parts.at(-1).trim();
+    if(!gotPos&&/^(l|r|c|bl|br|left|right|center)$/i.test(last)){pos=normPos(last);gotPos=true;parts.pop();continue}
+    if(!w&&/^\d{2,4}$/.test(last)){w=String(Math.min(1200,Math.max(40,+last)));parts.pop();continue}
+    break;
+  }
+  return {alt:'',w,pos,src:parts.join('|').trim()};
+}
+function renderImgTag(altRaw,srcRaw,imgs,edCtx,shortRaw){
+  const meta=shortRaw!==undefined?parseShortImg(shortRaw):{...parseImgMeta(altRaw),src:String(srcRaw||'').trim()};
+  const {alt,w,pos}=meta,srcKey=meta.src,src=resolveImgSrc(srcKey,imgs);
+  const imKey=edCtx?`${edCtx.qi}:${edCtx.f}:${edCtx.oi??''}:${edCtx.n++}`:'';
+  if(!src)return `<span class="badge warn"><i class="fa fa-image mr-1"></i>Không tìm thấy ảnh: ${esc(srcKey)}</span>`;
+  const st=w?` style="width:${w}px"`:'';
+  const sel=imKey&&edImgKey===imKey;
+  const cls=`q-img-fig img-${pos}${w?'':' no-w'}${edCtx?' ed-img':''}${sel?' ed-sel':''}`;
+  const edAttrs=edCtx?` data-im="${imKey}" data-pos="${pos}" data-w="${w}" data-alt="${esc(alt)}" data-src="${esc(srcKey)}" onclick="event.stopPropagation();event.preventDefault();edImgSelect('${imKey}',this)"`:'';
+  const imgClick=edCtx?'':` onclick="if(!this.closest('button.opt')){event.stopPropagation();zoomImg(this.src,this.alt)}"`;
+  const handles=edCtx?`<span class="ed-rh se" title="Kéo góc để co giãn" onpointerdown="edImgResize(event,'${imKey}','se')"></span><span class="ed-rh sw" title="Kéo góc để co giãn" onpointerdown="edImgResize(event,'${imKey}','sw')"></span><span class="ed-rh e" title="Kéo cạnh để co giãn" onpointerdown="edImgResize(event,'${imKey}','e')"></span><span class="ed-rh w" title="Kéo cạnh để co giãn" onpointerdown="edImgResize(event,'${imKey}','w')"></span>`:'';
+  const zoomBtn=`<span class="q-img-z" title="Phóng to" onclick="event.stopPropagation();event.preventDefault();zoomImg(this.previousElementSibling.src,this.previousElementSibling.alt)"><i class="fa fa-magnifying-glass-plus"></i></span>`;
+  return `<span class="${cls}"${edAttrs}><span class="q-img-box"${st}><img class="q-img" loading="lazy" src="${esc(src)}" alt="${esc(alt)}"${imgClick}>${zoomBtn}${handles}</span>${alt?`<span class="q-img-cap">${esc(alt)}</span>`:''}</span>`;
+}
+function rtfInline(s,hlNum,imgs,edCtx){
   const ph=[];
-  const raw=String(s??'').replace(/!\[([^\]]*)\]\(([^)\n]+)\)|\[(?:IMG|ẢNH):([^\]\n]+)\]/gi,(_,a,u,iu)=>{
-    let html='';
-    if(iu!==undefined){
-      const m=iu.trim().match(/^(.+?)\|(\d{2,4})$/);
-      html=m?renderImgTag('|'+m[2],m[1],imgs):renderImgTag('',iu,imgs);
-    }else html=renderImgTag(a,u,imgs);
+  const raw=String(s??'').replace(IMG_RE,(_,a,u,iu)=>{
+    const html=iu!==undefined?renderImgTag('','',imgs,edCtx,iu):renderImgTag(a,u,imgs,edCtx);
     ph.push(html);
     return `\u0000I${ph.length-1}\u0000`;
   });
@@ -255,18 +320,25 @@ function splitTblRow(ln){
 }
 const isTblSep=cells=>cells.length>0&&cells.every(c=>/^:?-{2,}:?$/.test(c));
 const tblAlign=cells=>cells.map(c=>c.startsWith(':')&&c.endsWith(':')?'center':c.endsWith(':')?'right':'left');
-function renderTbl(rows,hlNum,imgs){
+function renderTbl(rows,hlNum,imgs,edCtx){
   const parsed=rows.map(splitTblRow),hasHead=parsed.length>=2&&isTblSep(parsed[1]);
   const aligns=hasHead?tblAlign(parsed[1]):[];
   const cols=Math.max(...parsed.map(r=>r.length));
-  const cell=(tag,r)=>Array.from({length:cols},(_,j)=>`<${tag}${aligns[j]?` style="text-align:${aligns[j]}"`:''}>${rtfInline(r[j]??'',hlNum,imgs)}</${tag}>`).join('');
+  const cell=(tag,r)=>Array.from({length:cols},(_,j)=>`<${tag}${aligns[j]?` style="text-align:${aligns[j]}"`:''}>${rtfInline(r[j]??'',hlNum,imgs,edCtx)}</${tag}>`).join('');
   const head=hasHead?`<thead><tr>${cell('th',parsed[0])}</tr></thead>`:'';
   const bodyRows=hasHead?parsed.slice(2):parsed;
   const body=bodyRows.length?`<tbody>${bodyRows.map(r=>`<tr>${cell('td',r)}</tr>`).join('')}</tbody>`:'';
   return `<div class="qtbl-wrap"><table class="qtbl">${head}${body}</table></div>`;
 }
-const rtf=(s,hlNum,imgs)=>{
+function imgLinePos(tr){
+  const m=tr.match(/^(?:!\[([^\]]*)\]\(([^)\n]+)\)|\[(?:IMG|ẢNH):([^\]\n]+)\])$/i);
+  if(!m)return null;
+  const meta=m[3]!==undefined?parseShortImg(m[3]):parseImgMeta(m[1]);
+  return meta.pos;
+}
+const rtf=(s,hlNum,imgs,edCtx)=>{
   imgs=imgs||curImgs();
+  if(edCtx)edCtx.n=0;
   const lines=String(s??'').replace(/\r/g,'').split('\n'),parts=[];
   for(let i=0;i<lines.length;i++){
     const tr=lines[i].trim();
@@ -274,13 +346,36 @@ const rtf=(s,hlNum,imgs)=>{
     if(/^\|.+\|$/.test(tr)){
       const tRows=[lines[i]];
       while(i+1<lines.length&&/^\|.+\|$/.test(lines[i+1].trim()))tRows.push(lines[++i]);
-      if(tRows.length>=2||tRows[0].split('|').length>=4){parts.push({b:1,h:renderTbl(tRows,hlNum,imgs)});continue}
+      if(tRows.length>=2||tRows[0].split('|').length>=4){parts.push({b:1,h:renderTbl(tRows,hlNum,imgs,edCtx)});continue}
     }
-    parts.push({b:0,h:rtfInline(lines[i],hlNum,imgs)});
+    const ip=imgLinePos(tr);
+    if(ip){
+      const fl=ip=='l'||ip=='r';
+      parts.push({b:fl?2:1,h:rtfInline(lines[i],hlNum,imgs,edCtx)});
+      continue;
+    }
+    parts.push({b:0,t:!!tr,h:rtfInline(lines[i],hlNum,imgs,edCtx)});
+  }
+  // Hoist trailing floated image(s) before preceding text paragraph so text wraps neatly beside the image
+  for(let i=0;i<parts.length;i++){
+    if(parts[i].b===2){
+      let j=i;
+      while(j+1<parts.length&&parts[j+1].b===2)j++;
+      const hasAfter=j+1<parts.length&&parts[j+1].b===0&&parts[j+1].t;
+      if(!hasAfter&&i>0&&parts[i-1].b===0){
+        let p=i;
+        while(p>0&&parts[p-1].b===0)p--;
+        if(p<i){
+          const fls=parts.splice(i,j-i+1);
+          parts.splice(p,0,...fls);
+          i=p+fls.length-1;
+        }
+      }else i=j;
+    }
   }
   let out='';
   for(let i=0;i<parts.length;i++){
-    if(i>0&&!parts[i].b&&!parts[i-1].b)out+='\n';
+    if(i>0&&parts[i].b===0&&parts[i-1].b===0)out+='\n';
     out+=parts[i].h;
   }
   return out;
@@ -307,29 +402,29 @@ function fmtPipe(s){
   return tmp.replace(/\s*\|\s*/g,'\n').replace(/\u0000P(\d+)\u0000/g,(_,k)=>ph[k]);
 }
 function parse(t,keepL){
-  const qs=[];let cq=null,cg='',ig=false,md='text',m;
+  const qs=[];let cq=null,cg='',cgL=[],ig=false,md='text',m;
   t.replace(/\r/g,'').split('\n').forEach((ln,li)=>{
     const tr=ln.trim();
-    if(/^\[ĐOẠN VĂN\]$/i.test(tr)){ig=true;cg='';return}
+    if(/^\[ĐOẠN VĂN\]$/i.test(tr)){ig=true;cg='';cgL=[];return}
     if(/^\[\/ĐOẠN VĂN\]$/i.test(tr)){ig=false;return}
-    if(/^\[\/HẾT ĐOẠN VĂN\]$/i.test(tr) || /^\[HẾT ĐOẠN VĂN\]$/i.test(tr)){cg='';return}
+    if(/^\[\/HẾT ĐOẠN VĂN\]$/i.test(tr) || /^\[HẾT ĐOẠN VĂN\]$/i.test(tr)){cg='';cgL=[];return}
     
-    if(ig){cg+=(cg?'\n':'')+tr;return}
+    if(ig){cg+=(cg?'\n':'')+tr;cgL.push(li);return}
     if(m=tr.match(/^\s*Câu\s*(\d+)\s*[:.]\s*(.*)$/i)){
       if(cq)qs.push(cq);
       const qNum=m[1],rawTxt=fmtPipe(m[2]);
-      cq={num:qNum,text:rawTxt,mc:[],tf:[],sa:null,exp:'',group:cg};md='text';
+      cq={num:qNum,text:rawTxt,mc:[],tf:[],sa:null,exp:'',group:cg,gL:[...cgL],tL:[li],eL:[]};md='text';
     }else if(cq){
-      if(m=tr.match(/^\s*(\*)?\s*([A-D])\.\s*(.*)$/)){cq.mc.push({t:m[3],c:!!m[1],L:li});md='mc'}
-      else if(m=tr.match(/^\s*(\*)?\s*([a-d])\)\s*(.*)$/)){cq.tf.push({t:m[3],c:!!m[1],L:li});md='tf'}
+      if(m=tr.match(/^\s*(\*)?\s*([A-D])\.\s*(.*)$/)){cq.mc.push({t:m[3],c:!!m[1],L:li,Ls:[li]});md='mc'}
+      else if(m=tr.match(/^\s*(\*)?\s*([a-d])\)\s*(.*)$/)){cq.tf.push({t:m[3],c:!!m[1],L:li,Ls:[li]});md='tf'}
       else if(m=tr.match(/^\s*\*\s*(?:ĐA|KQ)\s*:\s*(.*)$/i)){cq.saL=li;cq.sa=m[1].split('|').map(s=>s.trim()).filter(Boolean);md='sa'}
-      else if(m=tr.match(/^\s*\*\s*GT\s*:\s*(.*)$/i)){cq.exp=m[1];md='exp'}
+      else if(m=tr.match(/^\s*\*\s*GT\s*:\s*(.*)$/i)){cq.exp=m[1];cq.eL=[li];md='exp'}
       else if(tr){
-        if(md=='text')cq.text+=(cq.text?'\n':'')+fmtPipe(tr);
-        else if(md=='exp')cq.exp+='\n'+tr;
+        if(md=='text'){cq.text+=(cq.text?'\n':'')+fmtPipe(tr);cq.tL.push(li)}
+        else if(md=='exp'){cq.exp+='\n'+tr;cq.eL.push(li)}
         else if(md=='mc'||md=='tf'){
-          const prev=cq[md].at(-1).t,sep=(/^\|/.test(tr)||/^(?:!\[|\[(?:IMG|ẢNH):|\[\/?BẢNG\])/i.test(tr)||/^\|/.test(prev.split('\n').at(-1).trim()))?'\n':' ';
-          cq[md].at(-1).t+=sep+tr;
+          const last=cq[md].at(-1),prev=last.t,sep=(/^\|/.test(tr)||/^(?:!\[|\[(?:IMG|ẢNH):|\[\/?BẢNG\])/i.test(tr)||/^\|/.test(prev.split('\n').at(-1).trim()))?'\n':' ';
+          last.t+=sep+tr;last.Ls.push(li);
         }
       }
     }
@@ -338,7 +433,7 @@ function parse(t,keepL){
   return qs.map((o,idx)=>{
     const num=o.num||(idx+1);
     const txt=o.text||`Chọn phương án đúng nhất để điền vào chỗ trống (${num}) trong đoạn văn:`;
-    const x={num,text:txt,exp:o.exp,group:o.group||'',...(keepL?{_L:{mc:o.mc.map(a=>a.L),tf:o.tf.map(a=>a.L),sa:o.saL}}:{})};
+    const x={num,text:txt,exp:o.exp,group:o.group||'',...(keepL?{_L:{g:o.gL,t:o.tL,e:o.eL,mc:o.mc.map(a=>a.L),mcL:o.mc.map(a=>a.Ls),tf:o.tf.map(a=>a.L),tfL:o.tf.map(a=>a.Ls),sa:o.saL}}:{})};
     if(o.mc.length>1)return{...x,type:'mc',opts:o.mc.map(a=>a.t),ans:'ABCD'[o.mc.findIndex(a=>a.c)]||''};
     if(o.tf.length>1)return{...x,type:'tf',opts:o.tf.map(a=>a.t),ans:o.tf.map(a=>a.c)};
     if(o.sa)return{...x,type:'sa',ans:o.sa};return null
@@ -1073,11 +1168,11 @@ function examH(){
           <div>${HL['g'+x.i]??rtf(x.group,x.num)}</div>
         </div>`:''}
         
-        <div data-hl="t${x.i}" class="my-3 whitespace-pre-line font-semibold text-[color:var(--tx)] text-base">${HL['t'+x.i]??rtf(qTxt)}</div>
+        <div data-hl="t${x.i}" class="q-rtf my-3 whitespace-pre-line font-semibold text-[color:var(--tx)] text-base">${HL['t'+x.i]??rtf(qTxt)}</div>
         
         ${rv?`<div class="pointer-events-none">${body}</div>`:body}
         
-        ${ex.pm?(rv?`<div class="mt-4 p-4 rounded-xl border border-[color:var(--bd)] bg-[color:var(--mu)] whitespace-pre-line text-sm"><b><i class="fa fa-lightbulb mr-1.5"></i>Lời giải</b><div class="mt-1">${x.exp?rtf(x.exp):'Câu này chưa có lời giải chi tiết.'}</div></div>`:`<button class="btn b2 w-full mt-4 py-2 text-sm" onclick="ex.rv[${x.i}]=1;render()"><i class="fa fa-eye mr-1.5"></i>Xem đáp án và lời giải</button>`):''}
+        ${ex.pm?(rv?`<div class="mt-4 p-4 rounded-xl border border-[color:var(--bd)] bg-[color:var(--mu)] whitespace-pre-line text-sm"><b><i class="fa fa-lightbulb mr-1.5"></i>Lời giải</b><div class="q-rtf mt-1">${x.exp?rtf(x.exp):'Câu này chưa có lời giải chi tiết.'}</div></div>`:`<button class="btn b2 w-full mt-4 py-2 text-sm" onclick="ex.rv[${x.i}]=1;render()"><i class="fa fa-eye mr-1.5"></i>Xem đáp án và lời giải</button>`):''}
       </div>
     </div>
 
@@ -1120,7 +1215,7 @@ function revH(){const r=curR,q=quizOf(r);if(!q||!canRev(r))return '<p>Đề này
   if(x.type=='mc')b=x.opts.map((o,k)=>`<div class="opt ${'ABCD'[k]==x.ans?'ok':a===k?'no':''}"><b>${'ABCD'[k]}.</b> ${rtf(o)}</div>`).join('');
   else if(x.type=='tf')b=x.opts.map((o,k)=>`<div class="opt ${a?.[k]===x.ans[k]?'ok':'no'}"><b>${'abcd'[k]})</b> ${rtf(o)}<br><span class="text-sm">Đáp án: <b>${x.ans[k]?'Đúng':'Sai'}</b>. Bạn chọn: ${a?.[k]==null?'chưa chọn':a[k]?'Đúng':'Sai'}</span></div>`).join('');
   else b=`<div class="opt ${s.s=='ok'?'ok':'no'}">Bạn trả lời: ${esc(a||'(trống)')}</div><div class="opt ok">Đáp án: ${esc(x.ans.join(' | '))}</div>`;
-  return `<div id="rq${i}" class="card mb-4 scroll-mt-20"><div class="flex flex-wrap items-center gap-2 mb-2"><b class="text-[color:var(--ac-t)]">Câu ${i+1}</b><span class="text-xs font-semibold px-2 py-0.5 rounded-full ${bd[1]}"><i class="fa ${bd[2]}"></i> ${bd[0]}${s.part?` · ${s.part}`:''}</span></div>${x.group?`<div class="q-group-box" data-hl="rg${curR.id}_${i}">${HL['rg'+curR.id+'_'+i]??rtf(x.group,qNum)}</div>`:''}<div data-hl="rt${curR.id}_${i}" class="whitespace-pre-line my-2 font-semibold">${HL['rt'+curR.id+'_'+i]??rtf(qTxt)}</div>${b}${x.exp?`<div class="mt-3 p-3 rounded-xl bg-[color:var(--mu)] border border-[color:var(--bd)] whitespace-pre-line"><b>Lời giải:</b> ${rtf(x.exp)}</div>`:''}</div>`}).join('');
+  return `<div id="rq${i}" class="card mb-4 scroll-mt-20"><div class="flex flex-wrap items-center gap-2 mb-2"><b class="text-[color:var(--ac-t)]">Câu ${i+1}</b><span class="text-xs font-semibold px-2 py-0.5 rounded-full ${bd[1]}"><i class="fa ${bd[2]}"></i> ${bd[0]}${s.part?` · ${s.part}`:''}</span></div>${x.group?`<div class="q-group-box" data-hl="rg${curR.id}_${i}">${HL['rg'+curR.id+'_'+i]??rtf(x.group,qNum)}</div>`:''}<div data-hl="rt${curR.id}_${i}" class="q-rtf whitespace-pre-line my-2 font-semibold">${HL['rt'+curR.id+'_'+i]??rtf(qTxt)}</div>${b}${x.exp?`<div class="q-rtf mt-3 p-3 rounded-xl bg-[color:var(--mu)] border border-[color:var(--bd)] whitespace-pre-line"><b>Lời giải:</b> ${rtf(x.exp)}</div>`:''}</div>`}).join('');
  return `<div class="flex flex-wrap items-end justify-between gap-3 mb-3"><div><p class="text-xs uppercase tracking-widest text-[color:var(--tx2)] font-bold mb-1">Xem lại bài làm</p><h2 class="text-2xl font-bold">${esc(q.title)}</h2><p class="text-sm text-slate-500 mt-1">${dtf(r.ts)}</p></div><div class="text-right"><div class="text-2xl font-extrabold text-[color:var(--ac-t)]">${r.base}/10</div><div class="text-xs text-slate-500">Điểm gốc</div></div></div>
  <div class="card mb-4"><div class="h-2 rounded-full bg-[color:var(--er-s)] overflow-hidden mb-3"><div class="h-full bg-[color:var(--ok-b)]" style="width:${nOk/st.length*100}%"></div></div><div class="flex flex-wrap gap-2 mb-3">${tab('all','Tất cả',st.length,'bg-[color:var(--ac)] border-[color:var(--ac)] text-white')}${tab('ok','Đúng',nOk,'bg-[color:var(--ok-s)] border-[color:var(--ok-b)] text-[color:var(--ok-t)]')}${tab('bad','Sai',nBad,'bg-[color:var(--er-s)] border-[color:var(--er-b)] text-[color:var(--er-t)]')}</div><div class="flex flex-wrap gap-1.5">${chips}</div></div>
  ${cards||`<div class="card text-center py-10 text-slate-500">${rvf=='bad'?'Bạn không sai câu nào.':'Không có câu nào.'}</div>`}
@@ -1196,7 +1291,7 @@ function toRaw(qs){
   if(lastG) out+=(out?'\n':'')+`[/HẾT ĐOẠN VĂN]\n`;
   return out.trim();
 }
-let EP=[],edT=null,edInit='',edImgs={},edSel=[0,0];
+let EP=[],edT=null,edInit='',edImgs={},edSel=[0,0],edImgKey=null;
 const ED_SKEL=`[ĐOẠN VĂN]
 Read the following passage and mark the letter A, B, C or D to indicate the option that best fits each blank.
 Although (1) ______ people know this, they often forget (2) ______ it.
@@ -1299,11 +1394,16 @@ async function edAddImgFiles(el){
   toast(`Đã chèn ${added.length} ảnh vào đề`);
  }
 }
+function buildImgMd(alt,w,pos,src){
+ const p=normPos(pos),meta=[String(alt||'').trim()];
+ if(w)meta.push(String(w));
+ if(p!='c')meta.push(p);
+ return `![${meta.join('|')}](${src})`;
+}
 function edInsertImgUrl(){
- const url=($('#eiu')?.value||'').trim(),cap=($('#eic')?.value||'').trim(),w=($('#eiw')?.value||'').trim();
+ const url=($('#eiu')?.value||'').trim(),cap=($('#eic')?.value||'').trim(),w=($('#eiw')?.value||'').trim(),pos=$('#eip')?.value||'c';
  if(!url)return toast('Vui lòng nhập link ảnh','err');
- const alt=w?`${cap}|${w}`:cap;
- edInsert(`![${alt}](${url})`,true);
+ edInsert(buildImgMd(cap,w,pos,url),true);
  edPop('');
 }
 function edDelImg(id){
@@ -1323,9 +1423,10 @@ function openImgModal(){
    <div class="space-y-2">
     <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Hoặc chèn từ link URL / Google Drive</div>
     <input id="eiu" class="inp" placeholder="https://... hoặc link chia sẻ Google Drive">
-    <div class="grid grid-cols-2 gap-2">
-     <input id="eic" class="inp" placeholder="Chú thích ảnh (tùy chọn)">
-     <input id="eiw" type="number" min="60" max="1200" class="inp" placeholder="Chiều rộng px (tùy chọn)">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+     <input id="eic" class="inp" placeholder="Chú thích (tùy chọn)">
+     <input id="eiw" type="number" min="60" max="1200" class="inp" placeholder="Rộng px (tùy chọn)">
+     <select id="eip" class="inp"><option value="c">Căn giữa</option><option value="l">Trái · Bọc chữ</option><option value="r">Phải · Bọc chữ</option><option value="bl">Trái · Riêng dòng</option><option value="br">Phải · Riêng dòng</option></select>
     </div>
     <button class="btn b2 w-full" onclick="edInsertImgUrl()"><i class="fa fa-link mr-1.5"></i>Chèn từ link</button>
    </div>
@@ -1395,7 +1496,7 @@ function quizForm(id=null){if(id?!canEdit(S.quizzes.find(x=>x.id==id)):!canMake(
   <div class="text-sm md:col-span-3 flex flex-wrap gap-x-5 gap-y-1 items-center"><label><input type="checkbox" id="q1" ${q?.shuffle?'checked':''}> Đảo câu hỏi và đáp án</label><label><input type="checkbox" id="q2" ${q?q.anti?'checked':'':'checked'}> Chống gian lận</label><label><input type="checkbox" id="q3" ${q?q.show?'checked':'':'checked'}> Cho xem đáp án</label>${canArchive()?`<label><input type="checkbox" id="q4" ${q?.archived?'checked':''}> Lưu trữ đề</label>`:''}</div></div></details>
  <div class="seg lg:hidden mx-3 mt-2.5 shrink-0"><button class="on" data-k="code" onclick="edTab('code')">Soạn mã</button><button data-k="pv" onclick="edTab('pv')">Xem trước</button></div>
  <div class="flex-1 min-h-0 grid lg:grid-cols-2 grid-rows-[minmax(0,1fr)] mt-2.5 lg:mt-0">
-  <section id="edR" class="min-h-0 overflow-auto p-4 pb-12"><div id="pv"></div></section>
+  <section id="edR" class="min-h-0 overflow-auto p-4 pb-16" onclick="edImgClear()" onscroll="edImgPosBar()"><div id="pv"></div></section>
   <section id="edL" class="min-h-0 flex flex-col lg:border-l border-[color:var(--bd)]"><div class="px-3 py-2 text-xs font-semibold text-slate-500 border-b border-[color:var(--bd)] flex flex-wrap items-center justify-between gap-2 shrink-0"><div class="flex items-center gap-1.5"><span class="uppercase tracking-wider mr-1">Mã đề</span><button type="button" class="btn b2 px-2 py-1 text-xs" style="min-height:0" onclick="openImgModal()" title="Chèn ảnh (hoặc dán Ctrl+V)"><i class="fa fa-image mr-1"></i>Ảnh</button><button type="button" class="btn b2 px-2 py-1 text-xs" style="min-height:0" onclick="openTblModal()" title="Kẻ bảng"><i class="fa fa-table mr-1"></i>Bảng</button></div><span class="flex flex-wrap items-center gap-1.5 text-[11px] font-medium"><span class="hl-ans px-1">*Đúng</span><span class="hl-q px-1">Câu</span><span class="hl-gt px-1">*GT</span><span class="hl-img px-1">Ảnh</span><span class="hl-tbl px-1">Bảng</span></span></div><div class="ed-code"><pre id="qxh" aria-hidden="true"></pre><textarea id="qx" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" oninput="edSync();edPrev()" onscroll="edScr()" onpaste="edPaste(event)" onkeyup="edSaveSel()" onmouseup="edSaveSel()" onselect="edSaveSel()"></textarea></div></section></div></div>`;
  edInit=raw;$('#qx').value=raw;edSync();edPrev(1)}
 function edInline(s){return esc(s).replace(/(!\[[^\]]*\]\([^)\n]+\)|\[(?:IMG|ẢNH):[^\]\n]+\])|(\$\$[^$\n]*\$\$|\$[^$\n]+\$)/gi,(m,im,ma)=>im?`<span class="hl-img">${im}</span>`:`<span class="hl-math">${ma}</span>`)}
@@ -1417,18 +1518,245 @@ function edHL(v){let ig=false,md='text',isCor=false;const out=v.replace(/\r/g,''
  return edInline(ln)}).join('\n');return out+(v.endsWith('\n')?' ':'')}
 function edSync(){const ta=$('#qx'),hl=$('#qxh');if(!ta||!hl)return;hl.innerHTML=edHL(ta.value);hl.scrollTop=ta.scrollTop;hl.scrollLeft=ta.scrollLeft}
 function edScr(){const ta=$('#qx'),hl=$('#qxh');if(ta&&hl){hl.scrollTop=ta.scrollTop;hl.scrollLeft=ta.scrollLeft}}
-const edTab=t=>{$('.ed').dataset.t=t;document.querySelectorAll('.ed .seg button').forEach(b=>b.classList.toggle('on',b.dataset.k==t));if(t=='pv')edPrev(1);else requestAnimationFrame(edSync)};
-function closeEd(){if($('#qx').value!==edInit&&!confirm('Bỏ thay đổi chưa lưu?'))return;edPop('');$('#modal').innerHTML=''}
+const edTab=t=>{edImgClear();$('.ed').dataset.t=t;document.querySelectorAll('.ed .seg button').forEach(b=>b.classList.toggle('on',b.dataset.k==t));if(t=='pv')edPrev(1);else requestAnimationFrame(edSync)};
+function closeEd(){if($('#qx').value!==edInit&&!confirm('Bỏ thay đổi chưa lưu?'))return;edImgClear();edPop('');$('#modal').innerHTML=''}
 const skel=()=>{if($('#qx').value.trim()&&!confirm('Thay bằng khung mẫu?'))return;$('#qx').value=ED_SKEL;edSync();edPrev(1)};
 function readTxt(el){const f=el.files[0];if(f){const r=new FileReader();r.onload=()=>{$('#qx').value=r.result;edSync();edPrev(1)};r.readAsText(f)}}
 function edPrev(now){clearTimeout(edT);const run=()=>{const v=$('#qx').value;EP=parse(v,1);const h=(v.match(/^\s*Câu\s*\d+\s*[:.]/gim)||[]).length,r=$('#edR'),y=r.scrollTop;
-  $('#pv').innerHTML=edH();r.scrollTop=y;math($('#pv'));$('#edinfo').innerHTML=`${EP.length} câu`+(h>EP.length?` <span style="color:var(--wa-t)">· ${h-EP.length} chưa nhận diện</span>`:'')};now?run():edT=setTimeout(run,180)}
+  $('#pv').innerHTML=edH();r.scrollTop=y;math($('#pv'));$('#edinfo').innerHTML=`${EP.length} câu`+(h>EP.length?` <span style="color:var(--wa-t)">· ${h-EP.length} chưa nhận diện</span>`:'');if(edImgKey)edImgPosBar()};now?run():edT=setTimeout(run,180)}
 function edH(){if(!EP.length)return `<div class="text-center py-16 text-slate-500"><i class="fa fa-wand-magic-sparkles text-2xl mb-3"></i><p>Bản xem trước khi soạn đề.</p><button class="btn b2 mt-3" onclick="skel()">Chèn khung mẫu</button></div>`;
- return `<p class="text-xs text-slate-500 mb-3"><i class="fa fa-hand-pointer mr-1"></i>Bấm vào đáp án để đặt đáp án đúng.</p>`+EP.map((x,i)=>{let b='';
-  if(x.type=='mc')b=(x.ans?'':`<p class="text-xs mb-1" style="color:var(--wa-t)">Chưa chọn đáp án đúng.</p>`)+x.opts.map((o,k)=>`<button class="opt ${'ABCD'[k]==x.ans?'ok':''}" onclick="edMC(${i},${k})"><b>${'ABCD'[k]}.</b> ${rtf(o,null,edImgs)}${'ABCD'[k]==x.ans?'<i class="fa fa-circle-check float-right mt-1"></i>':''}</button>`).join('');
-  else if(x.type=='tf')b=`<div class="rounded-xl border border-[color:var(--bd)] divide-y divide-[color:var(--bd)] overflow-hidden mt-2">${x.opts.map((o,k)=>`<div class="grid sm:grid-cols-[1fr_auto] gap-x-4 gap-y-2 items-center px-4 py-3"><div><b class="text-[color:var(--ac-t)]">${'abcd'[k]})</b> ${rtf(o,null,edImgs)}</div><div class="flex gap-2 sm:w-[9.5rem]">${[true,false].map(v=>`<button class="flex-1 py-1.5 rounded-lg border font-medium ${x.ans[k]===v?'ok':'border-slate-300'}" onclick="edTF(${i},${k},${v})">${v?'Đúng':'Sai'}</button>`).join('')}</div></div>`).join('')}</div>`;
+ return `<p class="text-xs text-slate-500 mb-3"><i class="fa fa-hand-pointer mr-1"></i>Bấm đáp án để đặt đáp án đúng · Bấm vào <b>ảnh</b> để kéo co giãn, đổi vị trí &amp; bọc chữ.</p>`+EP.map((x,i)=>{let b='';
+  if(x.type=='mc')b=(x.ans?'':`<p class="text-xs mb-1" style="color:var(--wa-t)">Chưa chọn đáp án đúng.</p>`)+x.opts.map((o,k)=>`<button class="opt q-rtf ${'ABCD'[k]==x.ans?'ok':''}" onclick="edMC(${i},${k})"><b>${'ABCD'[k]}.</b> ${rtf(o,null,edImgs,{qi:i,f:'mc',oi:k})}${'ABCD'[k]==x.ans?'<i class="fa fa-circle-check float-right mt-1"></i>':''}</button>`).join('');
+  else if(x.type=='tf')b=`<div class="rounded-xl border border-[color:var(--bd)] divide-y divide-[color:var(--bd)] overflow-hidden mt-2">${x.opts.map((o,k)=>`<div class="grid sm:grid-cols-[1fr_auto] gap-x-4 gap-y-2 items-center px-4 py-3"><div class="q-rtf"><b class="text-[color:var(--ac-t)]">${'abcd'[k]})</b> ${rtf(o,null,edImgs,{qi:i,f:'tf',oi:k})}</div><div class="flex gap-2 sm:w-[9.5rem]">${[true,false].map(v=>`<button class="flex-1 py-1.5 rounded-lg border font-medium ${x.ans[k]===v?'ok':'border-slate-300'}" onclick="edTF(${i},${k},${v})">${v?'Đúng':'Sai'}</button>`).join('')}</div></div>`).join('')}</div>`;
   else b=`<input class="inp mt-2" value="${esc(x.ans.join(' | '))}" onchange="edSA(${i},this.value)" placeholder="Đáp án, nhiều cách cách nhau bởi |">`;
-  return `<div class="card mb-3" style="padding:1rem"><div class="flex items-center gap-2 mb-2"><b class="text-[color:var(--ac-t)]">Câu ${esc(x.num)}</b><span class="badge">${{mc:'Trắc nghiệm',tf:'Đúng/Sai',sa:'Trả lời ngắn'}[x.type]}</span></div>${x.group&&x.group!=EP[i-1]?.group?`<div class="mb-2 p-3 rounded-xl text-sm leading-relaxed whitespace-pre-line" style="background:var(--mu)">${rtf(x.group,x.num,edImgs)}</div>`:''}<div class="whitespace-pre-line font-medium mb-1">${rtf(x.text,null,edImgs)}</div>${b}${x.exp?`<div class="mt-2 text-xs p-2.5 rounded-lg whitespace-pre-line" style="background:var(--mu)"><b>Lời giải:</b> ${rtf(x.exp,null,edImgs)}</div>`:''}</div>`}).join('')}
+  return `<div class="card mb-3" style="padding:1rem"><div class="flex items-center gap-2 mb-2"><b class="text-[color:var(--ac-t)]">Câu ${esc(x.num)}</b><span class="badge">${{mc:'Trắc nghiệm',tf:'Đúng/Sai',sa:'Trả lời ngắn'}[x.type]}</span></div>${x.group&&x.group!=EP[i-1]?.group?`<div class="q-rtf mb-2 p-3 rounded-xl text-sm leading-relaxed whitespace-pre-line" style="background:var(--mu)">${rtf(x.group,x.num,edImgs,{qi:i,f:'g'})}</div>`:''}<div class="q-rtf whitespace-pre-line font-medium mb-1">${rtf(x.text,null,edImgs,{qi:i,f:'t'})}</div>${b}${x.exp?`<div class="q-rtf mt-2 text-xs p-2.5 rounded-lg whitespace-pre-line" style="background:var(--mu)"><b>Lời giải:</b> ${rtf(x.exp,null,edImgs,{qi:i,f:'e'})}</div>`:''}</div>`}).join('')}
+// ===== Kéo co giãn & chỉnh vị trí ảnh trực quan trong Xem trước =====
+function edImgLocate(key){
+ const ta=$('#qx');if(!ta||!key)return null;
+ const [qiS,f,oiS,idxS]=key.split(':'),qi=+qiS,oi=oiS===''?-1:+oiS,idx=+idxS;
+ const x=EP[qi];if(!x?._L)return null;
+ const Ls=f=='g'?x._L.g:f=='t'?x._L.t:f=='e'?x._L.e:f=='mc'?x._L.mcL?.[oi]:f=='tf'?x._L.tfL?.[oi]:null;
+ if(!Ls?.length)return null;
+ const L=ta.value.replace(/\r/g,'').split('\n');
+ let n=0;
+ for(let p=0;p<Ls.length;p++){
+  const li=Ls[p],ln=L[li]??'';
+  IMG_RE.lastIndex=0;let m;
+  while((m=IMG_RE.exec(ln))!==null){
+   if(n===idx){
+    const meta=m[3]!==undefined?parseShortImg(m[3]):{...parseImgMeta(m[1]),src:m[2].trim()};
+    return {L,Ls,p,li,start:m.index,end:m.index+m[0].length,raw:m[0],f,meta};
+   }
+   n++;
+  }
+ }
+ return null;
+}
+function edImgClear(){
+ edImgKey=null;
+ document.querySelectorAll('.ed-img.ed-sel').forEach(e=>e.classList.remove('ed-sel'));
+ const tb=$('#editb');if(tb)tb.classList.remove('on');
+}
+function edImgSelect(key,el){
+ edImgKey=key;
+ document.querySelectorAll('.ed-img.ed-sel').forEach(e=>e.classList.remove('ed-sel'));
+ const fig=el||document.querySelector(`.ed-img[data-im="${key}"]`);
+ if(!fig)return edImgClear();
+ fig.classList.add('ed-sel');
+ edImgRenderBar(fig);
+ edImgPosBar();
+}
+function edImgRenderBar(fig){
+ const tb=$('#editb');if(!tb||!fig)return;
+ const key=fig.dataset.im,pos=fig.dataset.pos||'c',w=fig.dataset.w||'';
+ const b=(k,ic,tip,act,cls='')=>`<button type="button" class="${act?'on':''} ${cls}" title="${tip}" onclick="${k}"><i class="fa ${ic}"></i></button>`;
+ tb.innerHTML=`
+  <button type="button" class="ed-mv" title="Kéo trái/giữa/phải để đổi vị trí hoặc kéo lên/xuống để chuyển dòng" onpointerdown="edImgMoveDrag(event,'${key}')"><i class="fa fa-arrows-up-down-left-right"></i></button>
+  <span class="ed-sep"></span>
+  ${b(`edImgSet('${key}',{pos:'l'})`,'fa-align-left','Trái · Chữ bọc bên phải',pos=='l')}
+  ${b(`edImgSet('${key}',{pos:'c'})`,'fa-align-center','Căn giữa (riêng dòng)',pos=='c')}
+  ${b(`edImgSet('${key}',{pos:'r'})`,'fa-align-right','Phải · Chữ bọc bên trái',pos=='r')}
+  ${b(`edImgSet('${key}',{pos:'bl'})`,'fa-indent','Căn trái (riêng dòng)',pos=='bl')}
+  ${b(`edImgSet('${key}',{pos:'br'})`,'fa-outdent','Căn phải (riêng dòng)',pos=='br')}
+  <span class="ed-sep"></span>
+  ${b(`edImgShift('${key}',-1)`,'fa-arrow-up','Đưa ảnh lên dòng trên',false)}
+  ${b(`edImgShift('${key}',1)`,'fa-arrow-down','Đưa ảnh xuống dòng dưới',false)}
+  <span class="ed-sep"></span>
+  <button type="button" class="${w=='180'?'on':''}" title="Nhỏ (180px)" onclick="edImgSet('${key}',{w:'180'})">S</button>
+  <button type="button" class="${w=='300'?'on':''}" title="Vừa (300px)" onclick="edImgSet('${key}',{w:'300'})">M</button>
+  <button type="button" class="${w=='460'?'on':''}" title="Lớn (460px)" onclick="edImgSet('${key}',{w:'460'})">L</button>
+  <button type="button" class="${!w?'on':''}" title="Kích thước gốc" onclick="edImgSet('${key}',{w:''})">Auto</button>
+  <span class="ed-sep"></span>
+  ${b(`edImgCap('${key}')`,'fa-tag','Sửa chú thích ảnh',false)}
+  ${b(`edImgZoom('${key}')`,'fa-magnifying-glass-plus','Phóng to xem ảnh',false)}
+  ${b(`edImgDel('${key}')`,'fa-trash','Xóa ảnh khỏi câu này',false,'er')}`;
+ tb.classList.add('on');
+}
+function edImgPosBar(){
+ const tb=$('#editb');
+ if(!tb||!edImgKey){if(tb)tb.classList.remove('on');return}
+ const fig=document.querySelector(`.ed-img[data-im="${edImgKey}"]`);
+ if(!fig){edImgClear();return}
+ edImgRenderBar(fig);
+ const r=fig.querySelector('.q-img-box')?.getBoundingClientRect()||fig.getBoundingClientRect();
+ const edR=$('#edR')?.getBoundingClientRect();
+ if(edR&&(r.bottom<edR.top||r.top>edR.bottom)){tb.classList.remove('on');return}
+ tb.classList.add('on');
+ const tw=tb.offsetWidth||300,th=tb.offsetHeight||40;
+ let left=r.left+r.width/2-tw/2;
+ left=Math.max(8,Math.min(innerWidth-tw-8,left));
+ let top=r.top-th-10;
+ if(top<(edR?edR.top+4:8))top=Math.min(innerHeight-th-8,r.bottom+10);
+ tb.style.left=Math.round(left)+'px';
+ tb.style.top=Math.round(Math.max(8,top))+'px';
+}
+function edImgCommit(L,scrollLn){
+ const ta=$('#qx');if(!ta)return;
+ const y=ta.scrollTop;ta.value=L.join('\n');ta.scrollTop=y;ta.scrollLeft=0;
+ const lh=parseFloat(getComputedStyle(ta).lineHeight)||22,top=edTop(ta,scrollLn,lh);
+ if(top<ta.scrollTop||top>ta.scrollTop+ta.clientHeight-2*lh)ta.scrollTop=Math.max(0,top-ta.clientHeight/2);
+ edSync();edPrev(1);
+}
+function edImgSet(key,patch){
+ const loc=edImgLocate(key);if(!loc)return;
+ const next={...loc.meta,...patch};
+ // When switching to float left/right without an explicit width, default to a neat side-by-side width so text wraps immediately
+ if((patch.pos=='l'||patch.pos=='r')&&!next.w&&patch.w===undefined){
+  const fig=document.querySelector(`.ed-img[data-im="${key}"]`);
+  const cw=fig?.parentElement?.clientWidth||500;
+  next.w=String(Math.max(150,Math.min(280,Math.round(cw*0.42))));
+ }
+ const md=buildImgMd(next.alt,next.w,next.pos,next.src);
+ loc.L[loc.li]=loc.L[loc.li].slice(0,loc.start)+md+loc.L[loc.li].slice(loc.end);
+ edImgCommit(loc.L,loc.li);
+}
+function edImgCap(key){
+ const loc=edImgLocate(key);if(!loc)return;
+ const c=prompt('Nhập chú thích ảnh (để trống nếu muốn ẩn):',loc.meta.alt);
+ if(c===null)return;
+ edImgSet(key,{alt:c.replace(/\|/g,' ').trim()});
+}
+function edImgZoom(key){
+ const fig=document.querySelector(`.ed-img[data-im="${key}"]`);
+ const im=fig?.querySelector('img.q-img');
+ if(im)zoomImg(im.src,im.alt);
+}
+function edImgDel(key){
+ const loc=edImgLocate(key);if(!loc)return;
+ const before=loc.L[loc.li].slice(0,loc.start),after=loc.L[loc.li].slice(loc.end);
+ const joined=(before+after).replace(/\s{2,}/g,' ').trim();
+ if(!joined&&!((loc.p===0)&&(loc.f=='t'||loc.f=='mc'||loc.f=='tf'||loc.f=='e')))loc.L.splice(loc.li,1);
+ else loc.L[loc.li]=(before+after).replace(/[ \t]+$/,'');
+ edImgClear();
+ edImgCommit(loc.L,Math.min(loc.li,loc.L.length-1));
+ toast('Đã xóa ảnh khỏi câu');
+}
+function edImgShift(key,dir){
+ const loc=edImgLocate(key);if(!loc)return;
+ const {L,Ls,p,li,start,end,raw,f}=loc;
+ const line=L[li],standalone=line.trim()===raw.trim();
+ if(!standalone){
+  const rem=(line.slice(0,start)+line.slice(end)).replace(/[ \t]{2,}/g,' ').trimEnd();
+  if(p===0&&(f=='t'||f=='mc'||f=='tf'||f=='e')){
+   L[li]=rem;L.splice(li+1,0,raw);
+   edImgCommit(L,li+1);
+  }else{
+   L[li]=rem;L.splice(dir<0?li:li+1,0,raw);
+   edImgCommit(L,dir<0?li:li+1);
+  }
+  return;
+ }
+ if(dir<0){
+  if(p===0)return toast('Ảnh đã ở đầu đoạn');
+  const prevLi=Ls[p-1],prevLn=L[prevLi];
+  if(p===1&&f=='t'){
+   const hm=prevLn.match(/^(\s*Câu\s*\d+\s*[:.])\s*(.+)$/i);
+   if(hm){
+    L[prevLi]=hm[1];
+    L.splice(prevLi+1,0,raw);
+    L[li+1]=hm[2];
+    edImgCommit(L,prevLi+1);
+    return;
+   }
+   return toast('Ảnh đã ở đầu câu hỏi');
+  }
+  if(p===1&&(f=='mc'||f=='tf'||f=='e'))return toast('Ảnh đã ở đầu mục');
+  [L[prevLi],L[li]]=[L[li],L[prevLi]];
+  edImgCommit(L,prevLi);
+ }else{
+  if(p>=Ls.length-1)return toast('Ảnh đã ở cuối đoạn');
+  const nextLi=Ls[p+1];
+  [L[li],L[nextLi]]=[L[nextLi],L[li]];
+  edImgCommit(L,nextLi);
+ }
+}
+function edShowHud(txt,x,y){
+ const h=$('#edhud');if(!h)return;
+ if(!txt){h.style.display='none';return}
+ h.textContent=txt;h.style.display='block';
+ h.style.left=Math.max(8,Math.min(innerWidth-(h.offsetWidth||110)-8,x+14))+'px';
+ h.style.top=Math.max(8,y-34)+'px';
+}
+function edImgResize(e,key,dir){
+ e.stopPropagation();e.preventDefault();
+ const fig=document.querySelector(`.ed-img[data-im="${key}"]`),box=fig?.querySelector('.q-img-box');
+ if(!fig||!box)return;
+ const pos=fig.dataset.pos||'c',startX=e.clientX,startW=Math.round(box.getBoundingClientRect().width);
+ const maxW=Math.min(1200,Math.max(240,Math.round((fig.parentElement?.clientWidth||800))));
+ const tgt=e.currentTarget;
+ try{tgt.setPointerCapture(e.pointerId)}catch(err){}
+ const tb=$('#editb');if(tb)tb.classList.remove('on');
+ let curW=startW;
+ const onMove=ev=>{
+  ev.preventDefault();
+  const dx=ev.clientX-startX;
+  const sign=(dir=='w'||dir=='sw')?-1:1;
+  const mult=pos=='c'?2:1;
+  curW=Math.max(60,Math.min(maxW,Math.round((startW+dx*sign*mult)/2)*2));
+  fig.classList.remove('no-w');
+  box.style.width=curW+'px';
+  edShowHud(`${curW} px`,ev.clientX,ev.clientY);
+ };
+ const onUp=()=>{
+  removeEventListener('pointermove',onMove);removeEventListener('pointerup',onUp);removeEventListener('pointercancel',onUp);
+  edShowHud('');
+  if(curW!==startW)edImgSet(key,{w:String(curW)});
+  else edImgPosBar();
+ };
+ addEventListener('pointermove',onMove,{passive:false});
+ addEventListener('pointerup',onUp);
+ addEventListener('pointercancel',onUp);
+}
+function edImgMoveDrag(e,key){
+ e.stopPropagation();e.preventDefault();
+ const fig=document.querySelector(`.ed-img[data-im="${key}"]`),par=fig?.parentElement;
+ if(!fig||!par)return;
+ const pr=par.getBoundingClientRect(),startX=e.clientX,startY=e.clientY,curPos=fig.dataset.pos||'c';
+ const tgt=e.currentTarget;
+ try{tgt.setPointerCapture(e.pointerId)}catch(err){}
+ const tb=$('#editb');if(tb)tb.classList.remove('on');
+ let nextPos=curPos,vShift=0;
+ const LBL={l:'← Trái · Bọc chữ',c:'↔ Căn giữa',r:'Phải · Bọc chữ →'};
+ const onMove=ev=>{
+  ev.preventDefault();
+  const rel=(ev.clientX-pr.left)/Math.max(1,pr.width);
+  nextPos=rel<0.33?'l':rel>0.67?'r':'c';
+  const dy=ev.clientY-startY;
+  vShift=dy<-36?-1:dy>36?1:0;
+  const hud=vShift?(vShift<0?'↑ Đưa lên dòng trên':'↓ Đưa xuống dòng dưới'):LBL[nextPos];
+  edShowHud(hud,ev.clientX,ev.clientY);
+ };
+ const onUp=()=>{
+  removeEventListener('pointermove',onMove);removeEventListener('pointerup',onUp);removeEventListener('pointercancel',onUp);
+  edShowHud('');
+  if(vShift)edImgShift(key,vShift);
+  else if(nextPos!==curPos)edImgSet(key,{pos:nextPos});
+  else edImgPosBar();
+ };
+ addEventListener('pointermove',onMove,{passive:false});
+ addEventListener('pointerup',onUp);
+ addEventListener('pointercancel',onUp);
+}
 function edTop(ta,n,lh){const cs=getComputedStyle(ta),m=document.createElement('div');m.style.cssText=`position:absolute;visibility:hidden;left:-9999px;box-sizing:border-box;white-space:pre-wrap;overflow-wrap:anywhere;font:${cs.font};line-height:${cs.lineHeight};padding:${cs.padding};width:${ta.clientWidth}px`;m.textContent=ta.value.split('\n').slice(0,n).join('\n')+(n?'\n':'')+'x';document.body.append(m);const t=m.scrollHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-lh;m.remove();return Math.max(0,t)}
 function edApply(ch,ln){const ta=$('#qx'),L=ta.value.replace(/\r/g,'').split('\n');ch.forEach(([n,f])=>{if(n!=null)L[n]=f(L[n])});const y=ta.scrollTop;ta.value=L.join('\n');ta.scrollTop=y;ta.scrollLeft=0;
  const lh=parseFloat(getComputedStyle(ta).lineHeight)||22,top=edTop(ta,ln??ch[0][0],lh);if(top<ta.scrollTop||top>ta.scrollTop+ta.clientHeight-2*lh)ta.scrollTop=Math.max(0,top-ta.clientHeight/2);edSync();edPrev(1)}
@@ -1442,7 +1770,7 @@ async function saveQ(){const raw=$('#qx').value,qs=parse(raw),t=$('#qt').value.t
  for(const m of raw.matchAll(/@(img[\w-]+)/g)){if(edImgs[m[1]])usedImgs[m[1]]=edImgs[m[1]]}
  const doc={id:editId||uid(),ownerId:old?.ownerId||me.id,archived:canArchive()?!!$('#q4')?.checked:!!old?.archived,title:t,dur:+$('#qd').value||45,classId:$('#qc').value,mode:$('#qm').value,shuffle:$('#q1').checked,anti:$('#q2').checked,show:$('#q3').checked,qs,...(Object.keys(usedImgs).length?{imgs:usedImgs}:{})};
  if(useFB&&JSON.stringify(doc).length>950000)return toast('Tổng dung lượng ảnh trong đề vượt giới hạn 1MB của Firebase. Hãy xóa bớt ảnh hoặc dùng link URL/Drive!','err');
- await save('quizzes',doc);edPop('');$('#modal').innerHTML='';toast(`Đã lưu (${qs.length} câu)`);render()}
+ await save('quizzes',doc);edImgClear();edPop('');$('#modal').innerHTML='';toast(`Đã lưu (${qs.length} câu)`);render()}
 let cmT='cls',cmQ='',cmC='',pmQ='',pmC='',pmF='all',pmUid=null,pmBack='perm',pmDraft=null,pmQIds=[],pmQQ='';
 const ROLE={admin:'Quản trị',teacher:'Giáo viên',student:'Học sinh',banned:'Bị khóa'};
 const clsBody=()=>`<div class="flex gap-2 mb-3"><input id="nc" class="inp" placeholder="Tên lớp mới"><button class="btn bg" onclick="addC()">Thêm</button></div>${S.classes.map(c=>{const m=S.users.filter(u=>u.classId==c.id);return `<div class="card mb-2" style="padding:1rem"><div class="flex gap-2 items-center"><b class="mr-auto">${esc(c.name)} <span class="text-slate-500 text-sm font-normal">(${m.length} thành viên)</span></b><button class="btn b2" onclick="renC('${c.id}')"><i class="fa fa-pen"></i></button><button class="btn br" onclick="delC('${c.id}')"><i class="fa fa-trash"></i></button></div><p class="text-sm text-slate-500 mt-1">${m.map(u=>esc(u.name)).join(', ')||'Chưa có'}</p></div>`}).join('')}`;
