@@ -167,13 +167,31 @@ span.hl{border-radius:3px;color:#0f172a;padding:0 1px}span.hl[data-c=y]{backgrou
 .exam-palette-wrap{position:sticky;top:54px;z-index:20;background:var(--bg);padding:.5rem .75rem;border-bottom:1px solid var(--bd);box-shadow:0 4px 6px -1px rgb(0 0 0/.05)}
 .exam-palette{display:flex;gap:.4rem;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;padding-bottom:2px}
 .exam-palette::-webkit-scrollbar{display:none}
-.exam-palette button{flex-shrink:0;min-width:2.2rem;height:2.2rem;border-radius:.5rem;border:1px solid var(--bd);font-weight:600;font-size:.85rem;background:var(--sf);color:var(--tx2);transition:all .15s}
-.exam-palette button.cur{border-color:var(--ac);color:var(--ac-t);box-shadow:0 0 0 2px var(--ac-s)}
+.exam-palette button{position:relative;flex-shrink:0;min-width:2.2rem;height:2.2rem;border-radius:.5rem;border:1px solid var(--bd);font-weight:600;font-size:.85rem;background:var(--sf);color:var(--tx2);transition:all .15s}
 .exam-palette button.done{background:var(--ok-s);color:var(--ok-t);border-color:var(--ok-b)}
+.exam-palette button.bad{background:var(--er-s);color:var(--er-t);border-color:var(--er-b)}
 .exam-palette button.flag{background:var(--wa-s);color:var(--wa-t);border-color:var(--wa-t)}
+.exam-palette button.cur{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac-s)}
+.exam-palette button.cur:not(.done):not(.bad):not(.flag){color:var(--ac-t)}
+.exam-palette button.flg:after{content:'';position:absolute;top:2px;right:2px;width:6px;height:6px;border-radius:999px;background:var(--wa-t)}
 .exam-nav-sticky{position:fixed;bottom:0;left:0;right:0;z-index:30;background:var(--sf);border-top:1px solid var(--bd);padding:.5rem .75rem calc(.5rem + env(safe-area-inset-bottom));display:flex;justify-content:space-between;gap:.5rem;box-shadow:0 -4px 6px -1px rgb(0 0 0/.05)}
 .exam-q-body{padding:1rem .75rem}
 .q-group-box{background:var(--mu);border:1px solid var(--bd);border-radius:.85rem;padding:1rem;max-height:30vh;overflow-y:auto;margin-bottom:1rem;font-size:.9rem;white-space:pre-line}
+.kbd{display:none;align-items:center;justify-content:center;min-width:1.35rem;height:1.35rem;padding:0 .35rem;border-radius:.4rem;background:var(--mu);border:1px solid var(--bd);font-size:11px;font-weight:700;color:var(--tx2);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;line-height:1;vertical-align:middle}
+.btn .kbd{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.28);color:#fff}
+.b2 .kbd,.opt .kbd{background:var(--mu);border-color:var(--bd);color:var(--tx2)}
+.tf-row{transition:background-color .12s,box-shadow .12s}
+.tf-row.tf-ok{box-shadow:inset 3px 0 0 var(--ok-b)}
+.tf-row.tf-bad{background:color-mix(in srgb,var(--er-s) 42%,transparent);box-shadow:inset 3px 0 0 var(--er-b)}
+.kb-hint{display:none;flex-wrap:wrap;align-items:center;gap:.4rem .85rem;margin-top:.75rem;padding:.55rem .85rem;border-radius:.85rem;background:var(--sf);border:1px solid var(--bd);font-size:12px;color:var(--tx2)}
+@media(hover:hover) and (pointer:fine){
+ .kbd{display:inline-flex}
+ .kb-hint{display:flex}
+ .tf-row.tfa{background:color-mix(in srgb,var(--ac-s) 52%,transparent);box-shadow:inset 3px 0 0 var(--ac)}
+}
+html.kb-on .kbd{display:inline-flex}
+html.kb-on .kb-hint{display:flex}
+html.kb-on .tf-row.tfa{background:color-mix(in srgb,var(--ac-s) 52%,transparent);box-shadow:inset 3px 0 0 var(--ac)}
 </style>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" onload="window.charts&&charts()"></script>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231f66ff'/%3E%3Cpath fill='%23fff' d='M32 13 5 26l27 13 27-13z'/%3E%3Cpath fill='%23fff' fill-opacity='.85' d='M16 35v10c0 5 7 9 16 9s16-4 16-9V35L32 43z'/%3E%3Cpath stroke='%23fff' stroke-width='3' stroke-linecap='round' d='M56 27v14'/%3E%3C/svg%3E">
@@ -566,12 +584,14 @@ document.addEventListener('selectionchange',()=>{clearTimeout(hlT);hlT=setTimeou
 const exKey=()=>me?'qz_ex_'+me.id:'';
 function saveEx(){if(!ex||!me)return;try{localStorage.setItem(exKey(),JSON.stringify({qid:ex.q.id,qs:ex.qs.map(x=>({i:x.i,ord:x.ord})),pm:ex.pm,rv:ex.rv,cur:ex.cur,ans:ex.ans,flag:ex.flag,tabs:ex.tabs,t0:ex.t0,HL}))}catch(e){}}
 const clearEx=()=>me&&localStorage.removeItem(exKey());
-async function loadEx(){if(!me)return;try{const d=JSON.parse(localStorage.getItem(exKey())||'null');if(!d)return;const q=S.quizzes.find(x=>x.id==d.qid);if(!q||!Array.isArray(d.qs)||d.qs.length!=q.qs.length||d.qs.some(s=>!q.qs[s.i]))return clearEx();if(q.mode=='once'&&S.results.some(r=>r.quizId==q.id&&r.userId==me.id))return clearEx();const qs=d.qs.map(s=>({...q.qs[s.i],i:s.i,num:q.qs[s.i].num||(s.i+1),ord:s.ord}));HL=d.HL||{};ex={q,qs,pm:!!d.pm,rv:d.rv||{},cur:Math.min(d.cur||0,qs.length-1),ans:d.ans||{},flag:d.flag||{},tabs:d.tabs||0,t0:d.t0||Date.now(),last:0};clearInterval(tm);if(!ex.pm&&!left()){toast('Hết giờ, tự nộp bài','err');await submit();return 1}view='exam';tm=setInterval(tick,1000)}catch(e){clearEx()}}
+async function loadEx(){if(!me)return;try{const d=JSON.parse(localStorage.getItem(exKey())||'null');if(!d)return;const q=S.quizzes.find(x=>x.id==d.qid);if(!q||!Array.isArray(d.qs)||d.qs.length!=q.qs.length||d.qs.some(s=>!q.qs[s.i]))return clearEx();if(q.mode=='once'&&S.results.some(r=>r.quizId==q.id&&r.userId==me.id))return clearEx();const qs=d.qs.map(s=>({...q.qs[s.i],i:s.i,num:q.qs[s.i].num||(s.i+1),ord:s.ord}));HL=d.HL||{};ex={q,qs,pm:!!d.pm,rv:d.rv||{},cur:Math.min(d.cur||0,qs.length-1),tfi:0,ans:d.ans||{},flag:d.flag||{},tabs:d.tabs||0,t0:d.t0||Date.now(),last:0};tfInit();clearInterval(tm);if(!ex.pm&&!left()){toast('Hết giờ, tự nộp bài','err');await submit();return 1}view='exam';tm=setInterval(tick,1000)}catch(e){clearEx()}}
 addEventListener('beforeunload',e=>{if(ex){saveEx();e.preventDefault();e.returnValue=''}});
 addEventListener('pagehide',()=>{if(ex)saveEx()});
 async function start(id,opt){if(useFB){try{const d=await withTimeout(fdb.collection('users').doc(me.id).get(),3000);if(d.exists){const ud=d.data();me.role=ud.role;me.perms=ud.perms;me.editQuizIds=ud.editQuizIds}}catch(e){}}if(me.role=='banned'){toast('Tài khoản đã bị khóa','err');return logout()}const q=S.quizzes.find(x=>x.id==id);if(!opt&&q.mode=='multi')return modeSel(id);const o=opt||{pm:0,sq:!!q.shuffle,so:!!q.shuffle};let qs=q.qs.map((x,i)=>({...x,i,num:x.num||(i+1),ord:[0,1,2,3]}));
  if(o.so)qs.forEach(x=>x.ord=sh(x.ord));if(o.sq)qs=sh(qs);
- HL={};ex={q,qs,pm:!!o.pm,rv:{},cur:0,ans:{},flag:{},tabs:0,t0:Date.now(),last:0};view='exam';render();clearInterval(tm);tm=setInterval(tick,1000)}
+ HL={};ex={q,qs,pm:!!o.pm,rv:{},cur:0,tfi:0,ans:{},flag:{},tabs:0,t0:Date.now(),last:0};tfInit();view='exam';render();clearInterval(tm);tm=setInterval(tick,1000)}
+function tfInit(){if(!ex)return;const x=ex.qs[ex.cur];if(x?.type!='tf'){ex.tfi=0;return}const vis=x.opts?x.ord.filter(o=>o<x.opts.length):[],a=ex.ans[x.i],u=vis.findIndex(o=>a?.[o]==null);ex.tfi=u>=0?u:0}
+function examGo(k){if(!ex)return;ex.cur=Math.max(0,Math.min(ex.qs.length-1,k));tfInit();render()}
 let sm={pm:0,sh:0};
 function modeSel(id,u){const q=S.quizzes.find(x=>x.id==id);if(u)Object.assign(sm,u);else sm={pm:0,sh:q.shuffle?3:0};
  const card=(k,ic,t,d)=>`<button class="opt ${sm.pm==k?'sel':''}" onclick="modeSel('${id}',{pm:${k}})"><div class="flex items-start gap-3"><i class="fa ${ic} mt-1 text-[color:var(--ac-t)]"></i><div><div class="font-semibold">${t}</div><div class="text-sm text-slate-500">${d}</div></div></div></button>`;
@@ -583,10 +603,12 @@ function tick(){if(!ex)return;if(!ex.pm&&!left()){toast('Hết giờ, tự nộp
 const palH=()=>ex.qs.map((x,k)=>{
   const a=ex.ans[x.i],d=Array.isArray(a)?a.some(v=>v!=null):(a!==undefined&&a!=='');
   let cls='';
-  if(k==ex.cur) cls='cur';
+  if(ex.pm&&ex.rv[x.i]) cls=qres(x,a).s=='ok'?'done':'bad';
   else if(ex.flag[x.i]) cls='flag';
   else if(d) cls='done';
-  return `<button onclick="ex.cur=${k};render()" class="${cls}">${k+1}</button>`
+  if(k==ex.cur) cls=(cls?cls+' ':'')+'cur';
+  if(ex.pm&&ex.rv[x.i]&&ex.flag[x.i]) cls+=' flg';
+  return `<button onclick="examGo(${k})" class="${cls}">${k+1}</button>`
 }).join('');
 
 function examH(){
@@ -594,9 +616,20 @@ function examH(){
   const qTxt=x.text||`Chọn phương án đúng nhất để điền vào chỗ trống (${x.num}) trong đoạn văn:`;
   const rv=ex.pm&&ex.rv[x.i];let body='';
   
-  if(x.type=='mc')body=x.ord.filter(o=>o<x.opts.length).map((o,p)=>`<button class="opt ${rv?('ABCD'[o]==x.ans?'ok':a===o?'no':''):(a===o?'sel':'')}" onclick="ex.ans[${x.i}]=${o};if(ex.pm)ex.rv[${x.i}]=1;render()"><b class="text-[color:var(--ac-t)]">${'ABCD'[p]}.</b> ${rtf(x.opts[o])}</button>`).join('');
-  else if(x.type=='tf')body=`<div class="mt-3 rounded-xl border border-[color:var(--bd)] overflow-hidden"><div class="hidden sm:grid grid-cols-[1fr_auto] gap-4 px-4 py-2 bg-[color:var(--mu)] border-b border-[color:var(--bd)] text-xs font-semibold uppercase tracking-wider text-slate-500"><span>Nhận định</span><span class="w-[9.5rem] text-center">Chọn đáp án</span></div><div class="divide-y divide-[color:var(--bd)]">`+x.ord.filter(o=>o<x.opts.length).map((o,p)=>`<div class="grid sm:grid-cols-[1fr_auto] gap-x-4 gap-y-3 items-center px-4 py-3.5"><div><b class="text-[color:var(--ac-t)]">${'abcd'[p]})</b> ${rtf(x.opts[o])}</div><div class="flex gap-2 sm:w-[9.5rem]">${[true,false].map(v=>`<button class="flex-1 py-1.5 rounded-lg border font-medium ${rv?(x.ans[o]===v?'ok':a?.[o]===v?'no':'border-slate-300'):(a?.[o]===v?'sel':'border-slate-300')}" onclick="(ex.ans[${x.i}]=ex.ans[${x.i}]||[null,null,null,null])[${o}]=${v};render()">${v?'Đúng':'Sai'}</button>`).join('')}</div></div>`).join('')+`</div></div>`;
-  else body=`<input class="inp mt-3" placeholder="Nhập đáp án..." value="${esc(a||'')}" oninput="ex.ans[${x.i}]=this.value;saveEx();$('#pal').innerHTML=palH()">${rv?`<div class="opt ok mt-2">Đáp án: ${esc(x.ans.join(' | '))}</div>`:''}`;
+  const vis=x.opts?x.ord.filter(o=>o<x.opts.length):[];
+  const tfi=x.type=='tf'?Math.max(0,Math.min(vis.length-1,ex.tfi||0)):0;
+  const rs=rv?qres(x,a):null;
+  const pmOk=ex.pm?qs.filter(y=>ex.rv[y.i]&&qres(y,ex.ans[y.i]).s=='ok').length:0;
+  const pmBad=ex.pm?qs.filter(y=>ex.rv[y.i]&&qres(y,ex.ans[y.i]).s!='ok').length:0;
+  if(x.type=='mc')body=vis.map((o,p)=>`<button class="opt ${rv?('ABCD'[o]==x.ans?'ok':a===o?'no':''):(a===o?'sel':'')}" onclick="ex.ans[${x.i}]=${o};if(ex.pm)ex.rv[${x.i}]=1;render()"><span class="kbd mr-1.5">${p+1}</span><b class="text-[color:var(--ac-t)]">${'ABCD'[p]}.</b> ${rtf(x.opts[o])}</button>`).join('');
+  else if(x.type=='tf')body=`<div class="mt-3 rounded-xl border border-[color:var(--bd)] overflow-hidden"><div class="hidden sm:grid grid-cols-[1fr_auto] gap-4 px-4 py-2 bg-[color:var(--mu)] border-b border-[color:var(--bd)] text-xs font-semibold uppercase tracking-wider text-slate-500"><span>Nhận định</span><span class="w-[11rem] text-center">Chọn đáp án</span></div><div class="divide-y divide-[color:var(--bd)]">`+vis.map((o,p)=>{const act=!rv&&p===tfi,rCls=rv?(a?.[o]===x.ans[o]?'tf-ok':'tf-bad'):(act?'tfa':'');return `<div data-tfr="${p}" class="tf-row ${rCls} grid sm:grid-cols-[1fr_auto] gap-x-4 gap-y-3 items-center px-4 py-3.5" onclick="if(!event.target.closest('button')){ex.tfi=${p};render()}"><div><b class="text-[color:var(--ac-t)]">${'abcd'[p]})</b> ${rtf(x.opts[o])}</div><div class="flex gap-2 sm:w-[11rem]">${[true,false].map(v=>`<button class="flex-1 py-1.5 rounded-lg border font-medium ${rv?(x.ans[o]===v?'ok':a?.[o]===v?'no':'border-slate-300'):(a?.[o]===v?'sel':'border-slate-300')}" onclick="(ex.ans[${x.i}]=ex.ans[${x.i}]||Array(${x.opts.length}).fill(null))[${o}]=${v};ex.tfi=${p};render()">${v?'Đúng':'Sai'}${act?` <span class="kbd ml-1">${v?'Q':'W'}</span>`:''}</button>`).join('')}</div></div>`}).join('')+`</div></div>`;
+  else body=`<input id="sa-inp" class="inp mt-3 ${rv?(rs.s=='ok'?'ok':'no'):''}" placeholder="Nhập đáp án..." value="${esc(a||'')}" oninput="ex.ans[${x.i}]=this.value;saveEx();$('#pal').innerHTML=palH()">${rv?`<div class="opt ok mt-2">Đáp án: ${esc(x.ans.join(' | '))}</div>`:''}`;
+  const rvBadge=rs?({ok:['Đúng','bg-[color:var(--ok-s)] text-[color:var(--ok-t)]','fa-circle-check'],bad:['Sai','bg-[color:var(--er-s)] text-[color:var(--er-t)]','fa-circle-xmark'],blank:['Chưa trả lời','bg-[color:var(--er-s)] text-[color:var(--er-t)]','fa-circle-minus']}[rs.s]):null;
+  const kbHint=x.type=='mc'
+    ?`<span><span class="kbd">←</span> <span class="kbd">→</span> Chuyển câu</span><span><span class="kbd">1</span>–<span class="kbd">4</span> hoặc <span class="kbd">A</span>–<span class="kbd">D</span> Chọn đáp án</span><span><span class="kbd">P</span> Phân vân</span>`
+    :x.type=='tf'
+    ?`<span><span class="kbd">←</span> <span class="kbd">→</span> Chuyển câu</span><span><span class="kbd">↑</span> <span class="kbd">↓</span> hoặc <span class="kbd">1</span>–<span class="kbd">4</span> Chọn ý a–d</span><span><span class="kbd">Q</span> Đúng</span><span><span class="kbd">W</span> Sai</span><span><span class="kbd">P</span> Phân vân</span>${ex.pm&&!rv?'<span><span class="kbd">Enter</span> Xem đáp án</span>':''}`
+    :`<span><span class="kbd">←</span> <span class="kbd">→</span> Chuyển câu</span><span><span class="kbd">Enter</span> Nhập / Câu sau</span><span><span class="kbd">Esc</span> Thoát ô nhập</span><span><span class="kbd">P</span> Phân vân</span>`;
 
   return `<div class="exam-layout">
     <div class="exam-header">
@@ -613,6 +646,7 @@ function examH(){
     <div class="exam-palette-wrap">
       <div class="flex justify-between items-center mb-1 text-xs text-slate-500">
         <span>Đã làm <b>${n}</b>/${qs.length}</span>
+        ${ex.pm&&(pmOk+pmBad)?`<span class="flex items-center gap-2"><span class="text-[color:var(--ok-t)] font-semibold">Đúng ${pmOk}</span><span class="text-[color:var(--er-t)] font-semibold">Sai ${pmBad}</span></span>`:''}
       </div>
       <div id="pal" class="exam-palette">${palH()}</div>
     </div>
@@ -620,9 +654,12 @@ function examH(){
     <div class="exam-q-body">
       <div class="card" style="padding:1rem">
         <div class="flex flex-wrap justify-between items-center mb-3 gap-2">
-          <h3 class="font-bold text-[color:var(--ac-t)] text-base">Câu ${cur+1}/${qs.length}: ${{mc:'Trắc nghiệm',tf:'Đúng/Sai',sa:'Trả lời ngắn'}[x.type]}</h3>
+          <div class="flex flex-wrap items-center gap-2">
+            <h3 class="font-bold text-[color:var(--ac-t)] text-base">Câu ${cur+1}/${qs.length}: ${{mc:'Trắc nghiệm',tf:'Đúng/Sai',sa:'Trả lời ngắn'}[x.type]}</h3>
+            ${rvBadge?`<span class="text-xs font-semibold px-2 py-0.5 rounded-full ${rvBadge[1]}"><i class="fa ${rvBadge[2]}"></i> ${rvBadge[0]}${rs.part?` · ${rs.part}`:''}</span>`:''}
+          </div>
           <button onclick="ex.flag[${x.i}]=!ex.flag[${x.i}];render()" class="text-sm shrink-0 ${ex.flag[x.i]?'text-amber-600 font-semibold':'text-slate-400'}">
-            <i class="fa fa-flag"></i> Phân vân
+            <i class="fa fa-flag"></i> Phân vân <span class="kbd ml-1">P</span>
           </button>
         </div>
         
@@ -637,14 +674,76 @@ function examH(){
         
         ${ex.pm?(rv?`<div class="mt-4 p-4 rounded-xl border border-[color:var(--bd)] bg-[color:var(--mu)] whitespace-pre-line text-sm"><b><i class="fa fa-lightbulb mr-1.5"></i>Lời giải</b><div class="q-rtf mt-1">${x.exp?rtf(x.exp):'Câu này chưa có lời giải chi tiết.'}</div></div>`:`<button class="btn b2 w-full mt-4 py-2 text-sm" onclick="ex.rv[${x.i}]=1;render()"><i class="fa fa-eye mr-1.5"></i>Xem đáp án và lời giải</button>`):''}
       </div>
+      <div class="kb-hint"><i class="fa fa-keyboard text-[color:var(--ac-t)]"></i>${kbHint}</div>
     </div>
 
     <div class="exam-nav-sticky">
-      <button class="btn b2 flex-1" ${cur?'':'disabled'} onclick="ex.cur--;render()">Câu trước</button>
-      <button class="btn flex-1" ${cur<qs.length-1?'':'disabled'} onclick="ex.cur++;render()">Câu sau</button>
+      <button class="btn b2 flex-1" ${cur?'':'disabled'} onclick="examGo(${cur-1})"><span class="kbd mr-1.5">←</span>Câu trước</button>
+      <button class="btn flex-1" ${cur<qs.length-1?'':'disabled'} onclick="examGo(${cur+1})">Câu sau<span class="kbd ml-1.5">→</span></button>
     </div>
   </div>`;
 }
+document.addEventListener('keydown',e=>{
+ const iz=$('#imgzoom');
+ if(e.key==='Escape'&&iz&&iz.style.display==='flex'){iz.style.display='none';return}
+ if(!me||view!='exam'||!ex)return;
+ if($('#modal')?.innerHTML||$('#edpop')?.innerHTML||(iz&&iz.style.display==='flex'))return;
+ if(e.ctrlKey||e.metaKey||e.altKey)return;
+ const ae=document.activeElement,inInp=ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'||ae.tagName==='SELECT'||ae.isContentEditable);
+ const x=ex.qs[ex.cur],rv=ex.pm&&ex.rv[x.i],vis=x.opts?x.ord.filter(o=>o<x.opts.length):[];
+ if(inInp){
+  if(ae.id==='sa-inp'){
+   if(e.key==='Escape'){e.preventDefault();ae.blur()}
+   else if(e.key==='Enter'){e.preventDefault();ae.blur();if(ex.pm&&!rv){ex.rv[x.i]=1;render()}else if(ex.cur<ex.qs.length-1)examGo(ex.cur+1)}
+  }
+  return;
+ }
+ const code=e.code||'',k=(e.key||'').toLowerCase(),kb=()=>document.documentElement.classList.add('kb-on');
+ if(e.key==='ArrowLeft'){e.preventDefault();kb();if(ex.cur>0)examGo(ex.cur-1);return}
+ if(e.key==='ArrowRight'){e.preventDefault();kb();if(ex.cur<ex.qs.length-1)examGo(ex.cur+1);return}
+ if(code==='KeyP'||k==='p'){e.preventDefault();kb();ex.flag[x.i]=!ex.flag[x.i];render();return}
+ const ni=['1','2','3','4'].indexOf(e.key);
+ const di=ni>=0?ni:(!e.shiftKey?['Digit1','Digit2','Digit3','Digit4'].indexOf(code):-1);
+ if(x.type=='mc'){
+  if(rv)return;
+  const li=!e.shiftKey?['KeyA','KeyB','KeyC','KeyD'].indexOf(code):-1;
+  const idx=di>=0?di:li;
+  if(idx>=0&&idx<vis.length){e.preventDefault();kb();ex.ans[x.i]=vis[idx];if(ex.pm)ex.rv[x.i]=1;render()}
+ }else if(x.type=='tf'){
+  if(e.key==='ArrowUp'||e.key==='ArrowDown'){
+   e.preventDefault();kb();
+   const curI=Math.max(0,Math.min(vis.length-1,ex.tfi||0));
+   ex.tfi=Math.max(0,Math.min(vis.length-1,curI+(e.key==='ArrowUp'?-1:1)));
+   render();
+   document.querySelector(`[data-tfr="${ex.tfi}"]`)?.scrollIntoView({block:'nearest'});
+   return;
+  }
+  if(di>=0&&di<vis.length){
+   e.preventDefault();kb();ex.tfi=di;render();
+   document.querySelector(`[data-tfr="${ex.tfi}"]`)?.scrollIntoView({block:'nearest'});
+   return;
+  }
+  if(e.key==='Enter'&&ex.pm&&!rv){e.preventDefault();kb();ex.rv[x.i]=1;render();return}
+  if(rv)return;
+  let val=null;
+  if(code==='KeyQ'||k==='q')val=true;
+  else if(code==='KeyW'||k==='w')val=false;
+  if(val!==null){
+   e.preventDefault();kb();
+   const p=Math.max(0,Math.min(vis.length-1,ex.tfi||0)),o=vis[p];
+   (ex.ans[x.i]=ex.ans[x.i]||Array(x.opts.length).fill(null))[o]=val;
+   if(p<vis.length-1)ex.tfi=p+1;
+   render();
+   document.querySelector(`[data-tfr="${ex.tfi}"]`)?.scrollIntoView({block:'nearest'});
+  }
+ }else if(x.type=='sa'){
+  if(e.key==='Enter'){
+   e.preventDefault();kb();
+   if(ex.pm&&!rv&&String(ex.ans[x.i]||'').trim()){ex.rv[x.i]=1;render()}
+   else $('#sa-inp')?.focus();
+  }
+ }
+});
 const cheat=()=>{if(!ex||ex.pm||!ex.q.anti||Date.now()-ex.last<1500)return;ex.last=Date.now();ex.tabs++;saveEx();toast(`Cảnh báo: bạn rời màn hình (lần ${ex.tabs})`,'err');const e=$('#tb');if(e)e.textContent=ex.tabs};
 document.addEventListener('visibilitychange',()=>document.hidden&&cheat());addEventListener('blur',cheat);
 function grade(q,ans){let pts=0,ok=0;const per=10/q.qs.length;
