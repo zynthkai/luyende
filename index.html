@@ -48,6 +48,12 @@ html .border-slate-200,html .border-slate-300,html .border-cyan-200{border-color
 html .text-slate-400,html .text-slate-500,html .text-slate-600{color:var(--tx2)}html .text-cyan-600{color:var(--ac-t)}
 .sb{width:240px;flex-shrink:0;background:var(--sf);border-right:1px solid var(--bd);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:1rem .75rem;z-index:40;transition:width .2s}
 .col .sb{width:72px}.col .lbl,.col .wm-brand{display:none}
+.wm-ptn-btn{color:var(--ac-t);font-weight:600;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px;cursor:pointer;transition:opacity .15s}
+.wm-ptn-btn:hover{opacity:.8;text-decoration-style:solid}
+.wm-ptn-list{margin-top:.45rem;padding:.5rem .6rem;border-radius:.75rem;background:var(--mu);border:1px solid var(--bd);font-size:11px;line-height:1.5;color:var(--tx);animation:ptnIn .18s cubic-bezier(.22,1,.36,1)}
+.wm-ptn-list li{display:flex;align-items:baseline;justify-content:space-between;gap:.35rem;padding:.12rem 0}
+.wm-ptn-list .ptn-tag{font-size:10px;color:var(--tx2);font-weight:500;flex-shrink:0}
+@keyframes ptnIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
 .nv{display:flex;align-items:center;gap:.75rem;width:100%;padding:.6rem .8rem;border-radius:.85rem;color:var(--tx2);font-weight:600;font-size:.875rem;text-align:left;transition:background-color .15s,color .15s}
 .nv:hover{background:var(--mu);color:var(--tx)}.nv.on{background:var(--ac-s);color:var(--ac-t)}.nv i{width:1.15rem;text-align:center;font-size:.9rem}
 .top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:.5rem;padding:.65rem 1.25rem;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--bd)}
@@ -1093,8 +1099,11 @@ const canSee=q=>!!q&&(hasPerm('seeAll')||canEdit(q)||q.ownerId==me?.id||!q.class
 const canExport=q=>!!q&&hasPerm('exportCsv')&&(me.role=='admin'||hasPerm('editAll')||hasPerm('seeAll')||q.ownerId==me.id||me.perms?.exportCsv===true);
 const NAV=[['dash','fa-chart-pie','Tổng quan'],['home','fa-book-open','Đề thi'],['lb','fa-trophy','Xếp hạng']];
 const VT={dash:['dash','Tổng quan'],home:['home','Đề thi'],lb:['lb','Bảng xếp hạng'],history:['home','Lịch sử làm bài'],res:['home','Kết quả'],rev:['home','Xem lại bài']};
+const PARTNERS=[['Gia Minh Ninh','Gemini'],['Diệp Sơn','Deepseek'],['Cao Lỗ Đức','Claude'],['An Trí Vĩ','Antigravity']];
+function togglePartners(e){e?.stopPropagation();const el=$('#wmPtnList'),btn=$('#wmPtnBtn');if(!el)return;const show=el.classList.toggle('hidden')===false;btn?.setAttribute('aria-expanded',show?'true':'false')}
+document.addEventListener('click',e=>{const el=$('#wmPtnList');if(el&&!el.classList.contains('hidden')&&!e.target.closest?.('.wm-brand')){el.classList.add('hidden');$('#wmPtnBtn')?.setAttribute('aria-expanded','false')}});
 const shellH=()=>`<div id="shell" class="flex min-h-screen ${localStorage.getItem('qz_sb')=='1'?'col':''}"><div id="bk" class="fixed inset-0 z-30 bg-black/40" onclick="sbToggle()"></div>
-<aside class="sb"><div class="px-1.5 pb-3.5 mb-2.5 border-b border-[color:var(--bd)]"><div class="flex items-center gap-2.5"><div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-sm" style="background:var(--ac);color:#fff" title="dz1stVN · Phát triển bởi: Minh Khải"><i class="fa fa-graduation-cap"></i></div><b class="lbl text-[17px] tracking-tight">dz1stVN</b><span class="lbl badge ml-auto" style="font-size:10px">v2.6</span></div><div class="wm-brand mt-2 px-0.5 text-[11.5px] leading-snug text-slate-400">Phát triển bởi: <span class="font-semibold text-[color:var(--tx2)]">Minh Khải</span></div></div>
+<aside class="sb"><div class="px-1.5 pb-3.5 mb-2.5 border-b border-[color:var(--bd)]"><div class="flex items-center gap-2.5"><div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-sm" style="background:var(--ac);color:#fff" title="dz1stVN · Phát triển bởi: Minh Khải and partners"><i class="fa fa-graduation-cap"></i></div><b class="lbl text-[17px] tracking-tight">dz1stVN</b><span class="lbl badge ml-auto" style="font-size:10px">v2.6</span></div><div class="wm-brand mt-2 px-0.5 text-[11.5px] leading-snug text-slate-400">Phát triển bởi: <span class="font-semibold text-[color:var(--tx2)]">Minh Khải</span> and <button id="wmPtnBtn" type="button" class="wm-ptn-btn" aria-expanded="false" onclick="togglePartners(event)">partners</button><ul id="wmPtnList" class="wm-ptn-list hidden">${PARTNERS.map(([vn,en])=>`<li><span class="font-semibold">${esc(vn)}</span><span class="ptn-tag">(${esc(en)})</span></li>`).join('')}</ul></div></div>
 <nav class="flex-1 space-y-1">${NAV.map(([v,i,l])=>`<button class="nv" data-v="${v}" onclick="go('${v}')"><i class="fa ${i}"></i><span class="lbl">${l}</span></button>`).join('')}${canMake()||me.role=='admin'?`<p class="lbl text-[11px] font-bold uppercase tracking-wider text-slate-400 px-3 pt-4 pb-1">${({admin:'Quản trị',teacher:'Giáo viên'})[me.role]||'Học sinh'}</p>${canMake()?`<button class="nv" onclick="quizForm()"><i class="fa fa-plus"></i><span class="lbl">Tạo đề mới</span></button>`:''}${me.role=='admin'?`<button class="nv" onclick="clsMgr('cls')"><i class="fa fa-users"></i><span class="lbl">Quản lý lớp</span></button><button class="nv" onclick="clsMgr('perm')"><i class="fa fa-user-shield"></i><span class="lbl">Phân quyền</span></button>`:''}`:''}</nav>
 <button class="nv" onclick="logout()"><i class="fa fa-right-from-bracket"></i><span class="lbl">Đăng xuất</span></button></aside>
 <div class="flex-1 min-w-0"><header class="top"><button class="ib" onclick="sbToggle()" title="Thu gọn menu"><i class="fa fa-bars"></i></button><span id="pt" class="text-sm font-medium mr-auto"></span>${tbtn()}<button class="flex items-center gap-2 ml-1" onclick="profile()"><img src="${av(me)}" class="w-8 h-8 rounded-full object-cover"><span class="hidden sm:block text-[13px] font-medium text-left leading-tight">${esc(me.name)}<small class="block font-normal text-slate-500">${({admin:'Quản trị viên',teacher:'Giáo viên'})[me.role]||'Học sinh'}</small></span></button></header><main id="main" class="p-4 md:p-6 max-w-6xl mx-auto"></main><nav id="bnav" class="bnav md:hidden" aria-label="Điều hướng chính"><div id="bnpill" class="bn-pill" aria-hidden="true"><div class="bn-glint"></div></div>${NAV.map(([v,i,l])=>`<button type="button" class="bn" data-v="${v}" onclick="go('${v}')"><i class="fa ${i}"></i><span>${l}</span></button>`).join('')}<button type="button" class="bn" data-menu="1" onclick="sbToggle()"><i class="fa fa-bars"></i><span>Menu</span></button></nav></div></div>`;
@@ -2673,6 +2682,7 @@ async function saveP(){const n=$('#pn').value.trim();if(!n)return toast('Họ t�
  if(fauth)fauth.onAuthStateChanged(u=>{lateAuth=u;tryRecoverAuth(u)});
  const boot=async()=>{appReady=true;me=S.users.find(u=>u.id==localStorage.getItem('qz_me'))||null;if(me?.role=='banned')me=null;if(!me&&lateAuth?.email){await finishGoogleUser(lateAuth);return}if(await loadEx()!==1)render()};
  const hasCache=loadCache();
+ if(!hasCache&&!localStorage.getItem('qz_me'))render();
  if(hasCache){
   await boot();
   if(useFB){
@@ -2687,8 +2697,10 @@ async function saveP(){const n=$('#pn').value.trim();if(!n)return toast('Họ t�
    }).catch(()=>{});
   }
  }else{
-  try{await load()}catch(e){useFB=false;toast('Không kết nối Firebase, dùng localStorage','err');loadCache()}
-  await seed();await boot();
+  try{await load(4000)}catch(e){useFB=false;toast('Không kết nối Firebase, dùng localStorage','err');loadCache()}
+  try{await seed()}catch(e){}
+  const typing=!me&&($('#au')?.value||$('#ap')?.value);
+  if(!typing||localStorage.getItem('qz_me'))await boot();else appReady=true;
  }
 })();
 </script></body></html>
